@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Height of the floating mobile bottom navigation (excluding safe-area). */
+  --bottom-nav-h: 5.5rem;
+  --cream: #fdf6ee;
+  --blush: #e88ca0;
+  --sage: #a8d8b9;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-cream font-sans text-plum-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  background-image:
+    radial-gradient(420px 320px at 110% -80px, rgba(255, 217, 230, 0.55), transparent 70%),
+    radial-gradient(360px 300px at -120px 520px, rgba(217, 240, 224, 0.5), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+h1,
+h2,
+h3 {
+  @apply font-display text-plum-600;
+}
+
+/* Arabic: Rubik carries both body and headings (Fredoka/Quicksand have
+   no Arabic glyphs); keep prices/numbers in Western digits. */
+[dir="rtl"] body {
+  @apply font-arabic;
+}
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3 {
+  @apply font-arabic font-bold;
+}
+
+/* Horizontal chip / card rails: scrollable, snapping, no visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* iOS Safari zooms into inputs with font-size < 16px. Keep form text at
+   16px on phones; desktop keeps the smaller designed sizes. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Loading skeleton shimmer for product grids / product page. */
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  @apply bg-cream-200;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .skeleton {
+    animation: none;
+  }
+}
