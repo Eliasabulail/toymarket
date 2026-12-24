@@ -110,7 +110,7 @@ export function ChatPanel({ shopSlug, compact = false }: { shopSlug?: string; co
                 {m.content || (busy && i === messages.length - 1 ? t.chat.searching : "")}
               </div>
               {m.products && m.products.length > 0 && (
-                <div className="no-scrollbar -mx-1 mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+                <div className="no-scrollbar -mx-1 mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-1 px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
                   {m.products.map((p) => (
                     <div
                       key={p.id}
@@ -125,7 +125,7 @@ export function ChatPanel({ shopSlug, compact = false }: { shopSlug?: string; co
                           className="aspect-square rounded-[20px] sm:aspect-[16/9]"
                           emojiClassName="text-4xl"
                         />
-                        <span className="absolute bottom-2 end-2 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-bold text-plum-600">
+                        <span className="absolute bottom-2 end-2 z-10 rounded-full bg-plum-600/85 px-2 py-0.5 text-[10.5px] font-bold text-white shadow-soft">
                           {ageLabel(t, p)}
                         </span>
                       </Link>

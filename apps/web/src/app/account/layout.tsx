@@ -26,7 +26,7 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
         </p>
       )}
       <nav
-        className="no-scrollbar -mx-6 mt-4 flex snap-x gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        className="no-scrollbar -mx-6 mt-4 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         aria-label={t.account.title}
       >
         {TABS.map((tab) => (

@@ -94,7 +94,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
   const toggleWishlist = () => (token ? wishlist.mutate() : router.push("/login"));
 
   return (
-    <div className="pb-40 pt-3 sm:py-6 md:pb-6">
+    <div className="pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+8.5rem)] pt-3 sm:py-6 md:pb-6">
       <nav className="mb-4 hidden text-sm font-medium text-plum-400 sm:block">
         <Link href="/" className="hover:text-blush-600">
           {t.common.home}
@@ -106,7 +106,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         / <span className="text-plum-700">{title}</span>
       </nav>
 
-      <div className="grid gap-5 sm:gap-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 [&>*]:min-w-0 sm:gap-8 lg:grid-cols-2">
         {/* Gallery */}
         <div>
           <div className="relative">
@@ -115,21 +115,21 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
               gradient={product.gradient}
               emoji={product.emoji}
               alt={title}
-              className="aspect-square rounded-[32px] shadow-card sm:aspect-[4/3]"
+              className="aspect-[4/3] rounded-[32px] shadow-card"
               emojiClassName="text-[7.5rem] sm:text-[9rem]"
             />
             {discount && (
-              <span className="absolute start-4 top-4 rounded-full bg-blush-400 px-3.5 py-1.5 text-sm font-bold text-white shadow-soft">
+              <span className="absolute start-4 top-4 z-10 rounded-full bg-blush-400 px-3.5 py-1.5 text-sm font-bold text-white shadow-card">
                 −{discount}%
               </span>
             )}
-            <span className="absolute bottom-4 end-4 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold text-plum-600 shadow-soft">
+            <span className="absolute bottom-4 end-4 z-10 rounded-full bg-plum-600/85 px-3 py-1.5 text-xs font-bold text-white shadow-card">
               {ageLabel(t, product)}
             </span>
             <button
               onClick={toggleWishlist}
               aria-label={t.common.addToWishlist}
-              className="absolute end-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-lg shadow-soft transition active:scale-90"
+              className="absolute end-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-lg shadow-card ring-1 ring-cream-200 transition active:scale-90"
             >
               🤍
             </button>
@@ -146,7 +146,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                     i === galleryIndex ? "ring-blush-400" : "opacity-70 ring-transparent"
                   }`}
                 >
-                  <img src={src} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+                  <img src={src} alt="" loading="lazy" className="aspect-square w-full bg-white object-contain p-1" />
                 </button>
               ))}
             </div>
@@ -312,13 +312,13 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             </span>
             <button
               onClick={() => add(product, personalization, quantity)}
-              className="hidden min-h-[52px] flex-1 rounded-full bg-blush-50 font-bold text-blush-700 ring-1 ring-blush-200 transition hover:bg-blush-100 md:block"
+              className="hidden min-h-[52px] flex-1 whitespace-nowrap rounded-full bg-blush-50 px-4 font-bold text-blush-700 ring-1 ring-blush-200 transition hover:bg-blush-100 md:block"
             >
               {t.common.addToCart}
             </button>
             <button
               onClick={buyNow}
-              className="hidden min-h-[52px] flex-1 rounded-full bg-blush-400 font-bold text-white shadow-soft transition hover:bg-blush-500 md:block"
+              className="hidden min-h-[52px] flex-1 whitespace-nowrap rounded-full bg-blush-400 px-4 text-[15px] font-bold text-white shadow-soft transition hover:bg-blush-500 md:block"
             >
               {product.isDigital ? t.common.buyNow : t.common.buyNowCod}
             </button>
@@ -356,7 +356,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       </div>
 
       {/* Description + attributes */}
-      <section className="mt-8 grid gap-5 lg:grid-cols-3">
+      <section className="mt-8 grid grid-cols-1 gap-5 [&>*]:min-w-0 lg:grid-cols-3">
         <div className="rounded-3xl bg-white p-6 shadow-card lg:col-span-2">
           <h2 className="mb-2 text-lg font-semibold">{t.product.description}</h2>
           <p className="font-medium leading-relaxed text-plum-500">
@@ -410,7 +410,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       </section>
 
       {/* Reviews + Q&A */}
-      <section className="mt-5 grid gap-5 lg:grid-cols-3">
+      <section className="mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0 lg:grid-cols-3">
         <div className="rounded-3xl bg-white p-6 shadow-card lg:col-span-2">
           <h2 className="mb-3 text-lg font-semibold">{t.product.reviewsTitle}</h2>
           {reviews.length === 0 && (
@@ -510,7 +510,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
       {/* Sticky buy bar (mobile): floats above the bottom tab bar. */}
       <div
-        className="fixed inset-x-5 z-40 rounded-[28px] bg-white/95 p-2.5 shadow-nav backdrop-blur md:hidden"
+        className="fixed inset-x-4 z-40 rounded-[28px] bg-white/95 p-2.5 shadow-nav ring-1 ring-cream-200 backdrop-blur md:hidden"
         style={{ bottom: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 1.75rem)" }}
       >
         <div className="mx-auto flex max-w-md items-center gap-2">
@@ -523,13 +523,13 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
           </button>
           <button
             onClick={() => add(product, personalization, quantity)}
-            className="min-h-[52px] flex-1 rounded-full bg-blush-50 font-bold text-blush-700 ring-1 ring-blush-200 transition active:scale-[0.98]"
+            className="min-h-[52px] flex-1 whitespace-nowrap rounded-full bg-blush-50 px-2 text-[15px] font-bold text-blush-700 ring-1 ring-blush-200 transition active:scale-[0.98]"
           >
             {t.common.addToCart}
           </button>
           <button
             onClick={buyNow}
-            className="min-h-[52px] flex-[1.3] rounded-full bg-blush-400 px-2 font-bold text-white shadow-soft transition active:scale-[0.98]"
+            className="min-h-[52px] flex-[1.3] whitespace-nowrap rounded-full bg-blush-400 px-2 text-[15px] font-bold text-white shadow-soft transition active:scale-[0.98]"
           >
             {product.isDigital
               ? `${t.common.buyNow} · ${formatPrice(product.priceCents * quantity)}`

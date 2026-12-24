@@ -44,7 +44,7 @@ export default async function HomePage({
       </div>
 
       {/* Hero deal */}
-      <section className="relative mt-3 overflow-hidden rounded-[32px] bg-gradient-to-br from-[#ffe0ec] to-[#fff1d6] px-6 py-6 shadow-lift sm:px-10 sm:py-10">
+      <section className="relative mt-3 overflow-hidden rounded-[32px] bg-gradient-to-br from-[#ffe0ec] to-[#fff1d6] px-5 py-6 shadow-lift sm:px-10 sm:py-12">
         <div className="absolute -top-16 end-10 h-44 w-44 rounded-full bg-white/40" aria-hidden />
         <div className="absolute -bottom-10 start-32 h-24 w-24 rounded-full bg-sage-300/30" aria-hidden />
         <span className="absolute end-5 top-5 z-[2] rounded-full bg-white px-3.5 py-2 text-[12.5px] font-bold text-blush-600 shadow-soft">
@@ -67,7 +67,7 @@ export default async function HomePage({
             {t.home.heroCta}
           </Link>
         </div>
-        <Mascot className="absolute -bottom-2 end-3 z-[1] h-24 w-24 sm:end-10 sm:h-40 sm:w-40" />
+        <Mascot className="absolute end-4 top-16 z-[1] h-16 w-16 opacity-95 sm:bottom-6 sm:end-10 sm:top-auto sm:h-44 sm:w-44 sm:opacity-100" />
         <AiHero />
       </section>
 
@@ -84,12 +84,12 @@ export default async function HomePage({
             <Link
               key={c.slug}
               href={`/category/${c.slug}`}
-              className="rounded-[22px] bg-white px-1 py-2.5 text-center shadow-card transition hover:shadow-lift active:scale-[0.98]"
+              className="rounded-[22px] bg-white px-1.5 py-3 text-center shadow-card transition hover:shadow-lift active:scale-[0.98]"
             >
               <span className={`mx-2 flex h-10 items-center justify-center rounded-[18px] text-2xl ${TILE_BG[i % TILE_BG.length]}`}>
                 {c.emoji}
               </span>
-              <span className="mt-1.5 block truncate px-1 text-[12.5px] font-bold text-plum-600">
+              <span className="mt-1.5 block min-h-[2.2em] px-0.5 text-[12px] font-bold leading-tight text-plum-600">
                 {categoryName(c, locale)}
               </span>
               {c.productsCount != null && (
@@ -146,7 +146,7 @@ export default async function HomePage({
       {/* Shops */}
       <section className="mt-7 sm:mt-10">
         <h2 className="mb-3 text-xl font-semibold">🏪 {t.home.topSellers}</h2>
-        <div className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+        <div className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
           {shops.map((shop) => (
             <Link
               key={shop.id}

@@ -77,7 +77,7 @@ export default function SellerOrdersPage() {
 
   return (
     <div>
-      <div className="no-scrollbar -mx-6 mb-4 flex snap-x gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      <div className="no-scrollbar -mx-6 mb-4 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         {[
           { value: "all", label: t.seller.allOrders },
           { value: "todo", label: `⏳ ${t.seller.needsAction}` },

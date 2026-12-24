@@ -107,7 +107,7 @@ export function Header() {
         </div>
 
         <form
-          className="mt-3 flex items-center gap-2 rounded-full bg-white py-1.5 pe-1.5 ps-4 shadow-card"
+          className="mt-3 flex items-center gap-1.5 rounded-full bg-white py-1.5 pe-1.5 ps-3.5 shadow-card sm:gap-2 sm:ps-4"
           onSubmit={(e) => {
             e.preventDefault();
             router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
@@ -128,7 +128,7 @@ export function Header() {
           />
           <Link
             href="/chat"
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-sage-50 px-3.5 py-2.5 text-xs font-bold text-sage-700 transition hover:bg-sage-100"
+            className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-sage-50 px-3 py-2.5 text-xs font-bold text-sage-700 transition hover:bg-sage-100 sm:px-3.5"
           >
             <SparkleIcon className="h-3.5 w-3.5" /> {t.common.aiPicks}
           </Link>
@@ -142,32 +142,32 @@ export function Header() {
       </div>
 
       <nav aria-label={t.common.categories} className="mx-auto max-w-7xl px-6">
-        <div className="no-scrollbar -mx-6 flex snap-x gap-1 overflow-x-auto px-6 pb-2 text-sm font-semibold text-plum-500 sm:mx-0 sm:px-0">
+        <div className="no-scrollbar -mx-6 flex gap-1 overflow-x-auto px-6 pb-2 text-sm font-semibold text-plum-500 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
           {(categories.data ?? []).slice(0, 8).map((c) => (
             <Link
               key={c.slug}
               href={`/category/${c.slug}`}
-              className="flex min-h-[40px] shrink-0 snap-start items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white hover:text-blush-600"
+              className="flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white hover:text-blush-600"
             >
               {c.emoji} {categoryName(c, locale)}
             </Link>
           ))}
           <Link
             href="/search?sort=discount"
-            className="flex min-h-[40px] shrink-0 snap-start items-center whitespace-nowrap rounded-full px-3 font-bold text-blush-600 transition hover:bg-white"
+            className="flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 font-bold text-blush-600 transition hover:bg-white"
           >
             ⚡ {t.common.flashDeals}
           </Link>
           <Link
             href="/sell"
-            className="flex min-h-[40px] shrink-0 snap-start items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white md:hidden"
+            className="flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white md:hidden"
           >
             🏪 {t.common.sell}
           </Link>
           {!user && (
             <Link
               href="/login"
-              className="flex min-h-[40px] shrink-0 snap-start items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white md:hidden"
+              className="flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white md:hidden"
             >
               👤 {t.common.login}
             </Link>
@@ -175,7 +175,7 @@ export function Header() {
           {user && (
             <Link
               href="/account/orders"
-              className="flex min-h-[40px] shrink-0 snap-start items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white md:hidden"
+              className="flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full px-3 transition hover:bg-white md:hidden"
             >
               📦 {t.common.orders}
             </Link>

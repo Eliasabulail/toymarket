@@ -77,7 +77,7 @@ export default function SellerLayout({ children }: { children: ReactNode }) {
 <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">🚫 {t.seller.suspendedNote}</p>
       )}
       <nav
-        className="no-scrollbar -mx-6 mt-4 flex snap-x gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+        className="no-scrollbar -mx-6 mt-4 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         aria-label={t.seller.title}
       >
         {TABS.map((tab) => (

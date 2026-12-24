@@ -20,7 +20,7 @@ const en = {
     account: "Account",
     giftFinder: "Gift Finder",
     search: "Search",
-    searchPlaceholder: "Search toys, brands, ages…",
+    searchPlaceholder: "Search toys…",
     aiPicks: "AI picks",
     askAi: "Ask AI",
     login: "Log in",
@@ -178,7 +178,7 @@ const en = {
     sellBody:
       "Open a shop in minutes. The AI listing assistant turns keywords into titles, descriptions and tags. You keep the sale minus a flat 10% commission. COD orders included.",
     sellCta: "Open your shop",
-    aiPlaceholder: "Tell the Gift Finder who it's for…",
+    aiPlaceholder: "Who is the gift for?…",
     aiAsk: "Ask AI",
     prompts: [
       "Gift for a 3 year old who loves animals, under $20",
@@ -741,7 +741,7 @@ const ar: Dict = {
     account: "حسابي",
     giftFinder: "مكتشف الهدايا",
     search: "بحث",
-    searchPlaceholder: "ابحث عن ألعاب أو ماركات أو أعمار…",
+    searchPlaceholder: "ابحث عن ألعاب…",
     aiPicks: "اختيارات ذكية",
     askAi: "اسأل الذكاء",
     login: "تسجيل الدخول",
@@ -899,7 +899,7 @@ const ar: Dict = {
     sellBody:
       "افتح متجرًا خلال دقائق. مساعد الإدراج الذكي يحوّل الكلمات المفتاحية إلى عناوين وأوصاف ووسوم. تحتفظ بالبيع ناقص عمولة ثابتة 10%. طلبات الدفع عند الاستلام مشمولة.",
     sellCta: "افتح متجرك",
-    aiPlaceholder: "أخبر مكتشف الهدايا لمن الهدية…",
+    aiPlaceholder: "لمن الهدية؟…",
     aiAsk: "اسأل الذكاء",
     prompts: [
       "هدية لطفل عمره 3 سنوات يحب الحيوانات، بأقل من $20",

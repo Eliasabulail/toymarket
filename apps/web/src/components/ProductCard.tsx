@@ -35,7 +35,7 @@ function WishlistHeart({ productId }: { productId: string }) {
           /* keep state */
         }
       }}
-      className={`absolute end-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-soft transition active:scale-90 ${
+      className={`absolute end-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-card ring-1 ring-cream-200 transition active:scale-90 ${
         saved ? "text-blush-500" : "text-plum-300"
       }`}
     >
@@ -63,16 +63,16 @@ export function ProductCard({ product }: { product: Product }) {
             gradient={product.gradient}
             emoji={product.emoji}
             alt={title}
-            className="aspect-[4/3] rounded-[22px] p-4"
+            className="aspect-[4/3] rounded-[22px]"
             emojiClassName="text-5xl sm:text-6xl"
           />
         </Link>
         {discount && (
-          <span className="absolute start-2.5 top-2.5 rounded-full bg-blush-400 px-2.5 py-1 text-xs font-bold text-white">
+          <span className="absolute start-2.5 top-2.5 z-10 rounded-full bg-blush-400 px-2.5 py-1 text-xs font-bold text-white shadow-soft">
             −{discount}%
           </span>
         )}
-        <span className="absolute bottom-2.5 end-2.5 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-bold text-plum-600">
+        <span className="absolute bottom-2.5 end-2.5 z-10 rounded-full bg-plum-600/85 px-2.5 py-1 text-[11.5px] font-bold text-white shadow-soft">
           {ageLabel(t, product)}
         </span>
         <WishlistHeart productId={product.id} />
@@ -156,7 +156,7 @@ export function ProductRow({ products }: { products: Product[] }) {
     return <p className="py-10 text-center font-semibold text-plum-400">{t.home.noDeals}</p>;
   }
   return (
-    <div className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 xl:grid-cols-5">
+    <div className="no-scrollbar -mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0 xl:grid-cols-5">
       {products.map((p) => (
         <div key={p.id} className="w-[46%] max-w-[190px] shrink-0 snap-start md:w-auto md:max-w-none">
           <ProductCard product={p} />

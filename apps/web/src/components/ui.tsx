@@ -132,12 +132,12 @@ export function ProductImage({
 }) {
   if (imageUrl) {
     return (
-      <div className={`relative overflow-hidden bg-cream-200 ${className}`}>
+      <div className={`relative overflow-hidden bg-white ring-1 ring-cream-200 ${className}`}>
         <img
           src={imageUrl}
           alt={alt}
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-contain p-2"
         />
       </div>
     );

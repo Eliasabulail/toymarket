@@ -16,7 +16,7 @@ export function AgeChips({ active }: { active?: string }) {
       on ? "bg-sage-300 text-sage-900 shadow-soft" : "bg-white text-plum-500 shadow-soft hover:text-blush-600"
     }`;
   return (
-    <div className="no-scrollbar -mx-6 flex snap-x gap-2 overflow-x-auto px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
+    <div className="no-scrollbar -mx-6 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
       <Link href="/" className={chip(!active)} aria-current={!active ? "page" : undefined}>
         {t.common.allAges}
       </Link>
@@ -60,7 +60,7 @@ export function AiHero() {
           <SparkleIcon className="h-4 w-4" /> {t.home.aiAsk}
         </button>
       </form>
-      <div className="no-scrollbar -mx-6 mt-3 flex snap-x gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
+      <div className="no-scrollbar -mx-6 mt-3 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
         {t.home.prompts.map((p) => (
           <Link
             key={p}
