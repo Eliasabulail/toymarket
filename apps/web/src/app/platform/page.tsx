@@ -3,9 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { formatPrice } from "@toymarket/shared";
+
 import { ProductImage, RequireLogin, StatusBadge, inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatDate, formatMoney } from "@/lib/models/format";
+import { adminAdapter } from "@/lib/adapters/admin.adapter";
 import { fmt, productTitle, shopName, statusLabel } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -34,32 +35,32 @@ export default function PlatformPage() {
   const isAdmin = Boolean(user?.roles.includes("admin"));
   const stats = useQuery({
     queryKey: queryKeys.platformStats(token),
-    queryFn: () => api.platformStats(token!),
+    queryFn: () => adminAdapter.platformStats(token!),
     enabled: Boolean(token && isAdmin),
   });
   const shops = useQuery({
     queryKey: queryKeys.platformShops(token),
-    queryFn: () => api.platformShops(token!),
+    queryFn: () => adminAdapter.platformShops(token!),
     enabled: Boolean(token && isAdmin && tab === "Shops"),
   });
   const products = useQuery({
     queryKey: queryKeys.platformProducts(token),
-    queryFn: () => api.platformProducts(token!),
+    queryFn: () => adminAdapter.platformProducts(token!),
     enabled: Boolean(token && isAdmin && tab === "Products"),
   });
   const orders = useQuery({
     queryKey: queryKeys.platformOrders(token),
-    queryFn: () => api.platformOrders(token!),
+    queryFn: () => adminAdapter.platformOrders(token!),
     enabled: Boolean(token && isAdmin && tab === "Orders"),
   });
   const disputes = useQuery({
     queryKey: queryKeys.platformDisputes(token),
-    queryFn: () => api.platformDisputes(token!),
+    queryFn: () => adminAdapter.platformDisputes(token!),
     enabled: Boolean(token && isAdmin && tab === "Disputes"),
   });
   const payouts = useQuery({
     queryKey: queryKeys.platformPayouts(token),
-    queryFn: () => api.platformPayouts(token!),
+    queryFn: () => adminAdapter.platformPayouts(token!),
     enabled: Boolean(token && isAdmin && tab === "Payouts"),
   });
 
@@ -76,24 +77,33 @@ export default function PlatformPage() {
     }
   };
   const shopStatus = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => api.setShopStatus(token!, id, status),
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      adminAdapter.setShopStatus(token!, id, status),
     onSuccess: (s) => {
-      setNotice(fmt(t.platform.shopNowStatus, { name: shopName(s, locale), status: statusLabel(t, s.status) }));
+      setNotice(
+        fmt(t.platform.shopNowStatus, { name: shopName(s, locale), status: statusLabel(t, s.status) }),
+      );
       invalidate();
     },
     onError: (e) => setNotice(e instanceof Error ? e.message : t.common.somethingWrong),
   });
   const productStatus = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) => api.setProductStatus(token!, id, status),
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      adminAdapter.setProductStatus(token!, id, status),
     onSuccess: (p) => {
-      setNotice(fmt(t.platform.productNowStatus, { title: productTitle(p, locale), status: statusLabel(t, p.status) }));
+      setNotice(
+        fmt(t.platform.productNowStatus, {
+          title: productTitle(p, locale),
+          status: statusLabel(t, p.status),
+        }),
+      );
       invalidate();
     },
     onError: (e) => setNotice(e instanceof Error ? e.message : t.common.somethingWrong),
   });
   const resolve = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
-      api.resolveDispute(
+      adminAdapter.resolveDispute(
         token!,
         id,
         status,
@@ -106,7 +116,7 @@ export default function PlatformPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.common.somethingWrong),
   });
   const payoutPaid = useMutation({
-    mutationFn: (id: string) => api.payoutPaid(token!, id),
+    mutationFn: (id: string) => adminAdapter.payoutPaid(token!, id),
     onSuccess: () => {
       setNotice(t.platform.payoutMarked);
       invalidate();
@@ -115,12 +125,17 @@ export default function PlatformPage() {
   });
   const saveSettings = useMutation({
     mutationFn: () =>
-      api.platformSettings(token!, {
+      adminAdapter.platformSettings(token!, {
         commissionRate: settings.commissionPercent ? parseFloat(settings.commissionPercent) / 100 : undefined,
         codFeeCents: settings.codFeeUsd ? Math.round(parseFloat(settings.codFeeUsd) * 100) : undefined,
       }),
     onSuccess: (s) => {
-setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRate * 100), amount: formatPrice(s.codFeeCents) }));
+      setNotice(
+        fmt(t.platform.settingsSavedDetail, {
+          rate: Math.round(s.commissionRate * 100),
+          amount: formatMoney(s.codFeeCents),
+        }),
+      );
       invalidate();
     },
     onError: (e) => setNotice(e instanceof Error ? e.message : t.seller.saveFailed),
@@ -136,7 +151,7 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
     return (
       <div className="py-16 text-center">
         <p className="text-lg font-bold text-plum-700">{t.platform.adminOnly}</p>
-<p className="mt-1 font-medium text-plum-400">{t.platform.loginHint}</p>
+        <p className="mt-1 font-medium text-plum-400">{t.platform.loginHint}</p>
       </div>
     );
   }
@@ -145,7 +160,7 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
   return (
     <div className="py-4 sm:py-6">
       <h1 className="text-xl font-semibold sm:text-3xl">👑 {t.platform.title}</h1>
-<p className="mt-1 font-medium text-plum-400">{t.platform.subtitle}</p>
+      <p className="mt-1 font-medium text-plum-400">{t.platform.subtitle}</p>
       <nav
         className="no-scrollbar -mx-6 mt-4 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         aria-label={t.platform.title}
@@ -165,17 +180,19 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
           </button>
         ))}
       </nav>
-      {notice && <p className="mt-4 rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{notice}</p>}
+      {notice && (
+        <p className="mt-4 rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{notice}</p>
+      )}
 
       <div className="mt-4 sm:mt-6">
         {tab === "Overview" &&
           (s ? (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[
-                { label: t.platform.gmvLabel, value: formatPrice(s.gmvCents), icon: "🧾" },
+                { label: t.platform.gmvLabel, value: formatMoney(s.gmvCents), icon: "🧾" },
                 {
                   label: fmt(t.platform.commissionEarned, { rate: Math.round(s.commissionRate * 100) }),
-                  value: formatPrice(s.commissionCents),
+                  value: formatMoney(s.commissionCents),
                   icon: "💰",
                 },
                 { label: t.platform.orders, value: String(s.ordersCount), icon: "📦" },
@@ -221,8 +238,8 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                     {fmt(t.platform.shopLine, {
                       products: shop.productsCount,
                       orders: shop.ordersCount,
-                      revenue: formatPrice(shop.revenueCents),
-                      commission: formatPrice(shop.commissionCents),
+                      revenue: formatMoney(shop.revenueCents),
+                      commission: formatMoney(shop.commissionCents),
                     })}
                   </p>
                 </div>
@@ -267,7 +284,8 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-1 font-bold text-plum-700">{productTitle(p, locale)}</p>
                   <p className="text-sm text-plum-400">
-                    {p.shopName} · {formatPrice(p.priceCents)} · {fmt(t.common.sold, { count: p.soldCount.toLocaleString() })}
+                    {p.shopName} · {formatMoney(p.priceCents)} ·{" "}
+                    {fmt(t.common.sold, { count: p.soldCount.toLocaleString() })}
                   </p>
                 </div>
                 <StatusBadge status={p.status} locale={locale} />
@@ -305,7 +323,7 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                         : "💳 Stripe"}
                   </p>
                   <div className="flex items-center gap-3">
-                    <span className="font-bold">{formatPrice(o.totalCents)}</span>
+                    <span className="font-bold">{formatMoney(o.totalCents)}</span>
                     <StatusBadge status={o.status} locale={locale} />
                   </div>
                 </div>
@@ -313,10 +331,11 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                   {o.subOrders.map((sub) => (
                     <li key={sub.id} className="flex flex-wrap justify-between gap-2">
                       <span>
-                        🏪 {sub.shopName}: {sub.items.map((i) => `${productTitle(i, locale)} ×${i.quantity}`).join(", ")}
+                        🏪 {sub.shopName}:{" "}
+                        {sub.items.map((i) => `${productTitle(i, locale)} ×${i.quantity}`).join(", ")}
                       </span>
                       <span>
-                        {fmt(t.platform.commissionLine, { amount: formatPrice(sub.commissionCents) })} ·{" "}
+                        {fmt(t.platform.commissionLine, { amount: formatMoney(sub.commissionCents) })} ·{" "}
                         <StatusBadge status={sub.status} locale={locale} />
                       </span>
                     </li>
@@ -339,7 +358,7 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                   <StatusBadge status={d.status} locale={locale} />
                 </div>
                 <p className="mt-1 text-sm text-plum-400">
-                  {d.shopName} · {fmt(t.account.order, { id: d.orderId })} · {new Date(d.createdAt).toLocaleDateString()}
+                  {d.shopName} · {fmt(t.account.order, { id: d.orderId })} · {formatDate(d.createdAt)}
                 </p>
                 <p className="mt-2 text-sm">{d.description}</p>
                 {d.aiSummary && (
@@ -375,7 +394,9 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
 
         {tab === "Payouts" && (
           <div className="space-y-3">
-<p className="rounded-3xl bg-amber-50 px-5 py-4 text-sm font-medium text-amber-900">{t.platform.payoutsNote}</p>
+            <p className="rounded-3xl bg-amber-50 px-5 py-4 text-sm font-medium text-amber-900">
+              {t.platform.payoutsNote}
+            </p>
             {(payouts.data ?? []).length === 0 && (
               <p className="py-6 text-center font-semibold text-plum-400">{t.platform.noPayoutRequests}</p>
             )}
@@ -386,10 +407,10 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
               >
                 <div>
                   <p className="font-bold">
-                    {formatPrice(p.amountCents)} → {p.shopName}
+                    {formatMoney(p.amountCents)} → {p.shopName}
                   </p>
                   <p className="text-sm text-plum-400">
-                    {p.note} · {new Date(p.createdAt).toLocaleDateString()}
+                    {p.note} · {formatDate(p.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -432,11 +453,11 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                 value={settings.commissionPercent}
                 onChange={(e) => setSettings({ ...settings, commissionPercent: e.target.value })}
               />
-<p className="mt-1 text-xs font-medium text-plum-400">{t.platform.commissionNote}</p>
+              <p className="mt-1 text-xs font-medium text-plum-400">{t.platform.commissionNote}</p>
             </div>
             <div>
               <label className={labelCls}>
-                {fmt(t.platform.codFeeCurrent, { amount: formatPrice(s.codFeeCents) })}
+                {fmt(t.platform.codFeeCurrent, { amount: formatMoney(s.codFeeCents) })}
               </label>
               <input
                 type="number"
@@ -448,7 +469,7 @@ setNotice(fmt(t.platform.settingsSavedDetail, { rate: Math.round(s.commissionRat
                 value={settings.codFeeUsd}
                 onChange={(e) => setSettings({ ...settings, codFeeUsd: e.target.value })}
               />
-<p className="mt-1 text-xs font-medium text-plum-400">{t.platform.codFeeNote}</p>
+              <p className="mt-1 text-xs font-medium text-plum-400">{t.platform.codFeeNote}</p>
             </div>
             <button
               disabled={saveSettings.isPending}

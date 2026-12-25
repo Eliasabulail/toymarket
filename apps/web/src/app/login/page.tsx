@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Mascot } from "@/components/Mascot";
 import { inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { authAdapter } from "@/lib/adapters/auth.adapter";
 import { useLocale } from "@/lib/locale";
 import { useAuth } from "@/stores/auth";
 
@@ -19,7 +19,12 @@ const DEMO_EMAILS = [
 
 export default function LoginPage() {
   const { t } = useLocale();
-  const demoLabels = [`🧸 ${t.auth.demoBuyer}`, `🏪 ${t.auth.demoSeller}`, `🏪 ${t.auth.demoSeller} 2`, `👑 ${t.auth.demoAdmin}`];
+  const demoLabels = [
+    `🧸 ${t.auth.demoBuyer}`,
+    `🏪 ${t.auth.demoSeller}`,
+    `🏪 ${t.auth.demoSeller} 2`,
+    `👑 ${t.auth.demoAdmin}`,
+  ];
   const router = useRouter();
   const setAuth = useAuth((s) => s.setAuth);
   const [email, setEmail] = useState("");
@@ -27,7 +32,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   const login = useMutation({
-    mutationFn: (creds: { email: string; password: string }) => api.login(creds),
+    mutationFn: (creds: { email: string; password: string }) => authAdapter.login(creds),
     onSuccess: ({ token, user }) => {
       setAuth(token, user);
       router.push(
@@ -75,7 +80,9 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-          {error && <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{error}</p>}
+          {error && (
+            <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{error}</p>
+          )}
           <button
             disabled={login.isPending}
             className="w-full rounded-full bg-blush-400 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50"

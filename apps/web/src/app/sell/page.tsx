@@ -8,7 +8,7 @@ import { Mascot } from "@/components/Mascot";
 import { inputCls, labelCls } from "@/components/ui";
 import { fmt, shopName, statusLabel } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
-import { api } from "@/lib/api";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/stores/auth";
 
@@ -18,19 +18,26 @@ export default function SellPage() {
   const router = useRouter();
   const token = useAuth((s) => s.token);
   const user = useAuth((s) => s.user);
-  const [form, setForm] = useState({ name: "", nameAr: "", slug: "", tagline: "", taglineAr: "", brandColor: "#e88ca0" });
+  const [form, setForm] = useState({
+    name: "",
+    nameAr: "",
+    slug: "",
+    tagline: "",
+    taglineAr: "",
+    brandColor: "#e88ca0",
+  });
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
 
   const myShop = useQuery({
     queryKey: queryKeys.myShop(token),
-    queryFn: () => api.myShop(token!),
+    queryFn: () => sellerAdapter.myShop(token!),
     enabled: Boolean(token && user?.roles.includes("seller")),
     retry: false,
   });
 
   const create = useMutation({
-    mutationFn: () => api.createShop(token!, form),
+    mutationFn: () => sellerAdapter.createShop(token!, form),
     onSuccess: () => setCreated(true),
     onError: (e) => setError(e instanceof Error ? e.message : t.sell.errorGeneric),
   });
@@ -78,7 +85,7 @@ export default function SellPage() {
           <div className="text-center">
             <div className="text-5xl">🎉</div>
             <h2 className="mt-3 text-xl font-semibold">{t.sell.createdTitle}</h2>
-<p className="mt-1 text-sm font-medium text-plum-400">{t.sell.createdBody}</p>
+            <p className="mt-1 text-sm font-medium text-plum-400">{t.sell.createdBody}</p>
             <button
               onClick={() => router.push("/seller")}
               className="mt-4 rounded-full bg-blush-400 px-6 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500"
@@ -88,8 +95,12 @@ export default function SellPage() {
           </div>
         ) : myShop.data ? (
           <div className="text-center">
-            <h2 className="text-xl font-semibold">{fmt(t.sell.alreadyHaveShop, { name: shopName(myShop.data, locale) })}</h2>
-            <p className="mt-1 text-sm font-medium text-plum-400">{fmt(t.sell.statusLine, { status: statusLabel(t, myShop.data.status) })}</p>
+            <h2 className="text-xl font-semibold">
+              {fmt(t.sell.alreadyHaveShop, { name: shopName(myShop.data, locale) })}
+            </h2>
+            <p className="mt-1 text-sm font-medium text-plum-400">
+              {fmt(t.sell.statusLine, { status: statusLabel(t, myShop.data.status) })}
+            </p>
             <Link
               href="/seller"
               className="mt-4 inline-block rounded-full bg-blush-400 px-6 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500"
@@ -177,14 +188,16 @@ export default function SellPage() {
                 onChange={(e) => setForm({ ...form, brandColor: e.target.value })}
               />
             </div>
-            {error && <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{error}</p>}
+            {error && (
+              <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{error}</p>
+            )}
             <button
               disabled={create.isPending}
               className="w-full rounded-full bg-blush-400 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50"
             >
               {create.isPending ? t.sell.creating : t.sell.createButton}
             </button>
-<p className="text-xs font-medium text-plum-400">{t.sell.pendingNote}</p>
+            <p className="text-xs font-medium text-plum-400">{t.sell.pendingNote}</p>
           </form>
         )}
       </section>

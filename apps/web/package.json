@@ -1,8 +1,8 @@
 {
   "dependencies": {
-    "@toymarket/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.7",
-    "next": "^15.1.2",
+    "@toymarket/shared": "workspace:*",
+    "next": "^15.5.31",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "zustand": "^5.0.2"
@@ -14,7 +14,8 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^3"
   },
   "name": "@toymarket/web",
   "private": true,
@@ -22,7 +23,8 @@
     "build": "node scripts/generate-icons.mjs && next build",
     "dev": "next dev -p 3000",
     "start": "next start -p 3000",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "version": "0.1.0"
 }

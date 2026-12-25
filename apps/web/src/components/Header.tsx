@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { categoryName, fmt } from "@/lib/i18n";
 import { LanguageToggle, useLocale } from "@/lib/locale";
-import { api } from "@/lib/api";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
 import { queryKeys } from "@/lib/query-keys";
 import { useMounted } from "@/lib/use-mounted";
 import { useAuth } from "@/stores/auth";
@@ -16,7 +16,11 @@ import { Mascot, SparkleIcon } from "./Mascot";
 function Logo() {
   const { t } = useLocale();
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2" aria-label={`${t.common.brand} — ${t.common.home}`}>
+    <Link
+      href="/"
+      className="flex shrink-0 items-center gap-2"
+      aria-label={`${t.common.brand} — ${t.common.home}`}
+    >
       <span>
         <span className="block font-display text-[29px] font-semibold leading-none tracking-tight text-plum-600">
           Toy<span className="text-blush-400">Market</span>
@@ -40,7 +44,10 @@ export function Header() {
   const authUser = useAuth((s) => s.user);
   const user = mounted ? authUser : null;
   const logout = useAuth((s) => s.logout);
-  const categories = useQuery({ queryKey: queryKeys.categories(), queryFn: () => api.categories() });
+  const categories = useQuery({
+    queryKey: queryKeys.categories(),
+    queryFn: () => catalogAdapter.categories(),
+  });
 
   return (
     <header className="sticky top-0 z-40 bg-cream/90 backdrop-blur">
@@ -113,7 +120,15 @@ export function Header() {
             router.push(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : "/search");
           }}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" className="h-5 w-5 shrink-0 text-blush-400" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            className="h-5 w-5 shrink-0 text-blush-400"
+            aria-hidden="true"
+          >
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.8-3.8" />
           </svg>
@@ -189,7 +204,10 @@ export function Header() {
 export function Footer() {
   const pathname = usePathname();
   const { locale, t } = useLocale();
-  const categories = useQuery({ queryKey: queryKeys.categories(), queryFn: () => api.categories() });
+  const categories = useQuery({
+    queryKey: queryKeys.categories(),
+    queryFn: () => catalogAdapter.categories(),
+  });
   return (
     <footer
       className={`mt-12 bg-white/70 pb-[calc(var(--bottom-nav-h)+env(safe-area-inset-bottom)+1.5rem)] text-plum-500 sm:mt-16 md:pb-0 ${

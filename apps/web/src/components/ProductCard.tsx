@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { discountPercent, formatPrice, type Product } from "@toymarket/shared";
-import { api } from "@/lib/api";
+import { discountPercent, type Product } from "@toymarket/shared";
+import { formatMoney } from "@/lib/models/format";
+import { accountAdapter } from "@/lib/adapters/account.adapter";
 import { ageLabel, fmt, productShopName, productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { useAuth } from "@/stores/auth";
@@ -28,8 +29,8 @@ function WishlistHeart({ productId }: { productId: string }) {
           return;
         }
         try {
-          if (saved) await api.removeWishlist(token, productId);
-          else await api.addWishlist(token, productId);
+          if (saved) await accountAdapter.removeWishlist(token, productId);
+          else await accountAdapter.addWishlist(token, productId);
           setSaved(!saved);
         } catch {
           /* keep state */
@@ -39,7 +40,16 @@ function WishlistHeart({ productId }: { productId: string }) {
         saved ? "text-blush-500" : "text-plum-300"
       }`}
     >
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill={saved ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         <path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 6.9 5.6 5 8 5c1.6 0 3.1.8 4 2.1C12.9 5.8 14.4 5 16 5c2.4 0 4.5 1.9 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z" />
       </svg>
     </button>
@@ -92,11 +102,11 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-lg font-semibold text-blush-600">
-            {formatPrice(product.priceCents)}
+            {formatMoney(product.priceCents)}
           </span>
           {product.compareAtCents && (
             <span className="text-[13px] font-semibold text-plum-300 line-through">
-              {formatPrice(product.compareAtCents)}
+              {formatMoney(product.compareAtCents)}
             </span>
           )}
         </div>

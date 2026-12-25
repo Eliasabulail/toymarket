@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Mascot } from "@/components/Mascot";
 import { inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { authAdapter } from "@/lib/adapters/auth.adapter";
 import { useLocale } from "@/lib/locale";
 import { useAuth } from "@/stores/auth";
 
@@ -24,7 +24,7 @@ function SignupInner() {
   const [error, setError] = useState<string | null>(null);
 
   const signup = useMutation({
-    mutationFn: () => api.signup(form),
+    mutationFn: () => authAdapter.signup(form),
     onSuccess: ({ token, user }) => {
       setAuth(token, user);
       router.push(form.accountType === "seller" ? "/sell" : "/");
@@ -85,7 +85,9 @@ function SignupInner() {
             />
           </div>
           <div>
-            <label className={labelCls}>{t.common.password} ({t.auth.passwordHint})</label>
+            <label className={labelCls}>
+              {t.common.password} ({t.auth.passwordHint})
+            </label>
             <input
               type="password"
               required
@@ -95,7 +97,9 @@ function SignupInner() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
           </div>
-          {error && <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{error}</p>}
+          {error && (
+            <p className="rounded-2xl bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">{error}</p>
+          )}
           <button
             disabled={signup.isPending}
             className="w-full rounded-full bg-blush-400 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50"

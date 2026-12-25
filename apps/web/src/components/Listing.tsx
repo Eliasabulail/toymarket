@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { AGE_BUCKETS } from "@toymarket/shared";
 import { ProductGrid, ProductGridSkeleton } from "@/components/ProductCard";
-import { api, type ProductQuery } from "@/lib/api";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
+import type { ProductQuery } from "@/lib/models/catalog";
 import { fmt, shopName } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -32,7 +33,7 @@ export function Listing({ initial }: { initial: ProductQuery }) {
   const [age, setAge] = useState<string>(initial.age ?? "");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const shops = useQuery({ queryKey: queryKeys.shops(), queryFn: () => api.shops() });
+  const shops = useQuery({ queryKey: queryKeys.shops(), queryFn: () => catalogAdapter.shops() });
   const query: ProductQuery = {
     ...initial,
     sort,
@@ -46,7 +47,7 @@ export function Listing({ initial }: { initial: ProductQuery }) {
   };
   const products = useQuery({
     queryKey: queryKeys.products(query),
-    queryFn: () => api.products(query),
+    queryFn: () => catalogAdapter.products(query),
   });
 
   return (
@@ -176,11 +177,13 @@ export function Listing({ initial }: { initial: ProductQuery }) {
       <section>
         {products.isLoading && <ProductGridSkeleton />}
         {products.isError && (
-<p className="py-10 text-center font-semibold text-red-600">{t.search.loadError}</p>
+          <p className="py-10 text-center font-semibold text-red-600">{t.search.loadError}</p>
         )}
         {products.data && (
           <>
-            <p className="mb-3 text-sm font-semibold text-plum-400">{fmt(t.common.productsCount, { count: products.data.length })}</p>
+            <p className="mb-3 text-sm font-semibold text-plum-400">
+              {fmt(t.common.productsCount, { count: products.data.length })}
+            </p>
             <ProductGrid products={products.data} />
           </>
         )}

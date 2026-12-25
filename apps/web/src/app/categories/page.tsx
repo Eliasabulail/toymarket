@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { api } from "@/lib/api";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
 import { categoryDescription, categoryName, fmt } from "@/lib/i18n";
 import { getServerDict } from "@/lib/locale-server";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 /** Category index — the mobile bottom-nav "Categories" destination. */
 export default async function CategoriesPage() {
   const { locale, t } = await getServerDict();
-  const categories = await api.categories().catch(() => []);
+  const categories = await catalogAdapter.categories().catch(() => []);
   return (
     <div className="py-4 sm:py-6">
       <h1 className="text-xl font-semibold sm:text-3xl">🧸 {t.categories.title}</h1>
@@ -25,14 +25,18 @@ export default async function CategoriesPage() {
         className="mt-4 flex min-h-[56px] items-center justify-between rounded-3xl bg-gradient-to-r from-blush-400 to-blush-600 px-5 py-3 font-bold text-white shadow-card transition active:scale-[0.99]"
       >
         <span>⚡ {t.categories.flashDeals}</span>
-        <span aria-hidden className="rtl:-scale-x-100">→</span>
+        <span aria-hidden className="rtl:-scale-x-100">
+          →
+        </span>
       </Link>
       <Link
         href="/chat"
         className="mt-3 flex min-h-[56px] items-center justify-between rounded-3xl bg-sage-300 px-5 py-3 font-bold text-sage-900 shadow-card transition active:scale-[0.99]"
       >
         <span>✨ {t.categories.giftFinderCta}</span>
-        <span aria-hidden className="rtl:-scale-x-100">→</span>
+        <span aria-hidden className="rtl:-scale-x-100">
+          →
+        </span>
       </Link>
 
       <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

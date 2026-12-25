@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { formatPrice } from "@toymarket/shared";
+
 import { EmptyState, ProductImage } from "@/components/ui";
+import { formatMoney } from "@/lib/models/format";
 import { fmt, productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { useShallow } from "zustand/react/shallow";
@@ -50,23 +51,22 @@ export default function CartPage() {
 
   return (
     <div className="pb-44 pt-4 sm:py-6 md:pb-6">
-      <h1 className="text-xl font-semibold sm:text-3xl">🧺 {t.cart.title} ({count()})</h1>
+      <h1 className="text-xl font-semibold sm:text-3xl">
+        🧺 {t.cart.title} ({count()})
+      </h1>
       <p className="mt-1 font-medium text-plum-400">{t.cart.groupedNote}</p>
 
       <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4 sm:space-y-6">
           {cartGroups.map((group) => (
-            <section
-              key={group.shopId}
-              className="rounded-3xl bg-white p-5 shadow-card sm:p-6"
-            >
+            <section key={group.shopId} className="rounded-3xl bg-white p-5 shadow-card sm:p-6">
               <p className="mb-3 font-bold">
                 🏪{" "}
                 <Link href={`/shop/${group.shopSlug}`} className="hover:underline">
                   {group.shopName}
                 </Link>
                 <span className="ms-2 text-sm font-normal text-plum-400">
-                  {fmt(t.cart.subtotalLine, { amount: formatPrice(group.subtotalCents) })}
+                  {fmt(t.cart.subtotalLine, { amount: formatMoney(group.subtotalCents) })}
                 </span>
               </p>
               <ul className="space-y-4">
@@ -97,11 +97,11 @@ export default function CartPage() {
                       <p className="text-xs font-medium text-sage-700">
                         {item.isDigital
                           ? `⚡ ${t.cart.instantDownload} (Paddle/Stripe)`
-                          : `📦 ${t.cart.physicalCod}` }
+                          : `📦 ${t.cart.physicalCod}`}
                       </p>
                       <div className="mt-2 flex items-center gap-3">
                         <span className="font-bold text-blush-600">
-                          {formatPrice(item.priceCents * item.quantity)}
+                          {formatMoney(item.priceCents * item.quantity)}
                         </span>
                         <span className="flex items-center gap-1.5 text-sm">
                           <button
@@ -141,19 +141,17 @@ export default function CartPage() {
             {cartGroups.map((g) => (
               <div key={g.shopId} className="flex justify-between">
                 <dt className="text-plum-400">{g.shopName}</dt>
-                <dd className="font-medium">{formatPrice(g.subtotalCents)}</dd>
+                <dd className="font-medium">{formatMoney(g.subtotalCents)}</dd>
               </div>
             ))}
             <div className="flex justify-between border-t pt-2 text-base font-bold">
               <dt>{t.common.subtotal}</dt>
-              <dd>{formatPrice(totalCents())}</dd>
+              <dd>{formatMoney(totalCents())}</dd>
             </div>
           </dl>
-<p className="mt-2 text-xs font-medium text-plum-400">{t.cart.summaryNote}</p>
+          <p className="mt-2 text-xs font-medium text-plum-400">{t.cart.summaryNote}</p>
           {hasDigital() && hasPhysical() && (
-            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              {t.cart.mixedNote}
-            </p>
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">{t.cart.mixedNote}</p>
           )}
           <Link
             href="/checkout"
@@ -181,13 +179,13 @@ export default function CartPage() {
         className="fixed inset-x-5 z-40 rounded-[28px] bg-white/95 px-5 py-3 shadow-nav backdrop-blur md:hidden"
         style={{ bottom: "calc(var(--bottom-nav-h) + env(safe-area-inset-bottom) + 1.75rem)" }}
       >
-        <p className="mx-auto mb-1.5 max-w-md text-[11px] text-plum-400">
-          {t.cart.summaryNote}
-        </p>
+        <p className="mx-auto mb-1.5 max-w-md text-[11px] text-plum-400">{t.cart.summaryNote}</p>
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-plum-400">{t.common.subtotal}</p>
-            <p className="truncate text-lg font-bold leading-tight">{formatPrice(totalCents())}</p>
+            <p className="text-[11px] font-medium uppercase tracking-wide text-plum-400">
+              {t.common.subtotal}
+            </p>
+            <p className="truncate text-lg font-bold leading-tight">{formatMoney(totalCents())}</p>
           </div>
           <Link
             href="/checkout"

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Listing } from "@/components/Listing";
 import { Stars } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatYear } from "@/lib/models/format";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
 import { fmt, shopName, shopTagline } from "@/lib/i18n";
 import { getServerDict } from "@/lib/locale-server";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const shop = await api.shop(slug).catch(() => null);
+  const shop = await catalogAdapter.shop(slug).catch(() => null);
   return {
     title: shop ? shop.name : "Shop",
     description: shop?.tagline ?? "A toy shop on ToyMarket.",
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ShopPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { locale, t } = await getServerDict();
-  const shop = await api.shop(slug).catch(() => null);
+  const shop = await catalogAdapter.shop(slug).catch(() => null);
   if (!shop) {
     return (
       <div className="py-16 text-center">
@@ -49,7 +50,7 @@ export default async function ShopPage({ params }: { params: Promise<{ slug: str
             <p className="mt-1 text-sm font-semibold text-plum-300">
               {fmt(t.common.sales, { count: shop.salesCount.toLocaleString() })} ·{" "}
               {fmt(t.shopPage.toysLine, { count: shop.productsCount })} ·{" "}
-              {fmt(t.shopPage.sellerSince, { year: new Date(shop.createdAt).getFullYear() })}
+              {fmt(t.shopPage.sellerSince, { year: formatYear(shop.createdAt) })}
             </p>
           </div>
           <Link

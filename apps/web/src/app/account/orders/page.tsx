@@ -3,9 +3,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { formatPrice, type SubOrder } from "@toymarket/shared";
+import { type SubOrder } from "@toymarket/shared";
 import { EmptyState, StatusBadge, inputCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatDate, formatMoney } from "@/lib/models/format";
+import { accountAdapter } from "@/lib/adapters/account.adapter";
+import { ordersAdapter } from "@/lib/adapters/orders.adapter";
 import { fmt, productTitle, statusLabel } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -46,13 +48,13 @@ export default function OrdersPage() {
 
   const orders = useQuery({
     queryKey: queryKeys.myOrders(token),
-    queryFn: () => api.myOrders(token!),
+    queryFn: () => ordersAdapter.myOrders(token!),
     enabled: Boolean(token),
   });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.myOrders() });
   const cancel = useMutation({
-    mutationFn: (id: string) => api.cancelOrder(token!, id),
+    mutationFn: (id: string) => ordersAdapter.cancelOrder(token!, id),
     onSuccess: () => {
       setNotice(t.account.orderCancelled);
       refresh();
@@ -60,7 +62,7 @@ export default function OrdersPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.account.cancelFailed),
   });
   const confirmReceipt = useMutation({
-    mutationFn: (subId: string) => api.confirmReceipt(token!, subId),
+    mutationFn: (subId: string) => ordersAdapter.confirmReceipt(token!, subId),
     onSuccess: () => {
       setNotice(t.account.receiptConfirmed);
       refresh();
@@ -68,7 +70,7 @@ export default function OrdersPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.common.somethingWrong),
   });
   const dispute = useMutation({
-    mutationFn: () => api.createDispute(token!, { subOrderId: disputeFor, ...disputeForm }),
+    mutationFn: () => accountAdapter.createDispute(token!, { subOrderId: disputeFor, ...disputeForm }),
     onSuccess: () => {
       setNotice(t.account.disputeOpened);
       setDisputeFor(null);
@@ -77,7 +79,8 @@ export default function OrdersPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.account.disputeError),
   });
 
-  if (orders.isLoading) return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
+  if (orders.isLoading)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
   if (!orders.data?.length) {
     return (
       <EmptyState emoji="📦" title={t.account.noOrders}>
@@ -94,14 +97,16 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-5">
-      {notice && <p className="rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{notice}</p>}
+      {notice && (
+        <p className="rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{notice}</p>
+      )}
       {orders.data.map((order) => (
         <article key={order.id} className="rounded-3xl bg-white p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="font-bold text-plum-700">{fmt(t.account.order, { id: order.id })}</p>
               <p className="text-sm text-plum-400">
-                {new Date(order.createdAt).toLocaleDateString()} ·{" "}
+                {formatDate(order.createdAt)} ·{" "}
                 {order.paymentMethod === "cod"
                   ? `💵 ${t.checkout.cod}`
                   : order.paymentMethod === "paddle"
@@ -112,7 +117,7 @@ export default function OrdersPage() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-lg font-bold">{formatPrice(order.totalCents)}</span>
+              <span className="text-lg font-bold">{formatMoney(order.totalCents)}</span>
               <StatusBadge status={order.status} locale={locale} />
             </div>
           </div>
@@ -120,7 +125,7 @@ export default function OrdersPage() {
             <p className="mt-2 rounded-2xl bg-sage-50 px-4 py-2.5 text-sm font-semibold text-sage-900">
               💵{" "}
               {fmt(t.account.codPayLine, {
-                amount: formatPrice(order.totalCents),
+                amount: formatMoney(order.totalCents),
                 name: order.codDetails.name,
                 address: order.codDetails.address,
                 city: order.codDetails.city,
@@ -152,7 +157,7 @@ export default function OrdersPage() {
                             </span>
                           ))}
                       </span>
-                      <span className="font-medium">{formatPrice(i.priceCents * i.quantity)}</span>
+                      <span className="font-medium">{formatMoney(i.priceCents * i.quantity)}</span>
                     </li>
                   ))}
                 </ul>

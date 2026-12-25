@@ -4,18 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
-import { discountPercent, formatPrice } from "@toymarket/shared";
+import { discountPercent } from "@toymarket/shared";
 import { ProductGrid } from "@/components/ProductCard";
 import { ProductImage, Stars, inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
-import {
-  ageLabel,
-  fmt,
-  productDescription,
-  productTitle,
-  shopName,
-  shopTagline,
-} from "@/lib/i18n";
+import { formatMoney } from "@/lib/models/format";
+import { accountAdapter } from "@/lib/adapters/account.adapter";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
+import { ageLabel, fmt, productDescription, productTitle, shopName, shopTagline } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/stores/auth";
@@ -38,16 +33,17 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
   const detail = useQuery({
     queryKey: queryKeys.product(slug),
-    queryFn: () => api.product(slug),
+    queryFn: () => catalogAdapter.product(slug),
   });
 
   const wishlist = useMutation({
-    mutationFn: () => api.addWishlist(token!, detail.data!.product.id),
+    mutationFn: () => accountAdapter.addWishlist(token!, detail.data!.product.id),
     onSuccess: () => setNotice(t.common.savedWishlist),
     onError: (e) => setNotice(e instanceof Error ? e.message : t.common.couldNotSave),
   });
   const review = useMutation({
-    mutationFn: () => api.createReview(token!, { productId: detail.data!.product.id, ...reviewForm }),
+    mutationFn: () =>
+      accountAdapter.createReview(token!, { productId: detail.data!.product.id, ...reviewForm }),
     onSuccess: () => {
       setNotice(t.product.reviewThanks);
       setReviewForm({ rating: 5, title: "", body: "" });
@@ -146,7 +142,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                     i === galleryIndex ? "ring-blush-400" : "opacity-70 ring-transparent"
                   }`}
                 >
-                  <img src={src} alt="" loading="lazy" className="aspect-square w-full bg-white object-contain p-1" />
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-square w-full bg-white object-contain p-1"
+                  />
                 </button>
               ))}
             </div>
@@ -164,25 +165,22 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             <span>· {fmt(t.common.reviews, { count: product.reviewsCount.toLocaleString() })}</span>
             <span>· {fmt(t.common.sold, { count: product.soldCount.toLocaleString() })}</span>
             <span>
-              ·{" "}
-              {product.stock > 0
-                ? fmt(t.common.inStock, { count: product.stock })
-                : t.common.outOfStock}
+              · {product.stock > 0 ? fmt(t.common.inStock, { count: product.stock }) : t.common.outOfStock}
             </span>
           </div>
 
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-display text-[32px] font-semibold leading-none text-blush-600">
-              {formatPrice(product.priceCents)}
+              {formatMoney(product.priceCents)}
             </span>
             {product.compareAtCents && (
               <>
                 <span className="text-lg font-semibold text-plum-300 line-through">
-                  {formatPrice(product.compareAtCents)}
+                  {formatMoney(product.compareAtCents)}
                 </span>
                 <span className="rounded-full bg-sage-50 px-2.5 py-1 text-xs font-bold text-sage-700">
                   {fmt(t.common.youSave, {
-                    amount: formatPrice(product.compareAtCents - product.priceCents),
+                    amount: formatMoney(product.compareAtCents - product.priceCents),
                   })}
                 </span>
               </>
@@ -223,7 +221,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
               <li>
                 {product.freeShipping
                   ? `🚚 ${t.common.freeShipping}`
-                  : `🚚 ${fmt(t.product.shippingCost, { amount: formatPrice(product.shippingCents) })}`}{" "}
+                  : `🚚 ${fmt(t.product.shippingCost, { amount: formatMoney(product.shippingCents) })}`}{" "}
                 · 💵 {t.common.codAvailable}
               </li>
             )}
@@ -359,9 +357,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       <section className="mt-8 grid grid-cols-1 gap-5 [&>*]:min-w-0 lg:grid-cols-3">
         <div className="rounded-3xl bg-white p-6 shadow-card lg:col-span-2">
           <h2 className="mb-2 text-lg font-semibold">{t.product.description}</h2>
-          <p className="font-medium leading-relaxed text-plum-500">
-            {productDescription(product, locale)}
-          </p>
+          <p className="font-medium leading-relaxed text-plum-500">{productDescription(product, locale)}</p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {product.tags.map((tag) => (
               <Link
@@ -413,9 +409,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
       <section className="mt-5 grid grid-cols-1 gap-5 [&>*]:min-w-0 lg:grid-cols-3">
         <div className="rounded-3xl bg-white p-6 shadow-card lg:col-span-2">
           <h2 className="mb-3 text-lg font-semibold">{t.product.reviewsTitle}</h2>
-          {reviews.length === 0 && (
-            <p className="text-sm font-medium text-plum-400">{t.product.noReviews}</p>
-          )}
+          {reviews.length === 0 && <p className="text-sm font-medium text-plum-400">{t.product.noReviews}</p>}
           <ul className="space-y-4">
             {reviews.map((r) => (
               <li key={r.id} className="border-b border-cream-200 pb-4 last:border-0">
@@ -532,7 +526,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             className="min-h-[52px] flex-[1.3] whitespace-nowrap rounded-full bg-blush-400 px-2 text-[15px] font-bold text-white shadow-soft transition active:scale-[0.98]"
           >
             {product.isDigital
-              ? `${t.common.buyNow} · ${formatPrice(product.priceCents * quantity)}`
+              ? `${t.common.buyNow} · ${formatMoney(product.priceCents * quantity)}`
               : t.common.buyNowCod}
           </button>
         </div>

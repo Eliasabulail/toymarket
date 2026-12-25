@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { formatPrice, type CartItem, type ChatStreamEvent, type Product } from "@toymarket/shared";
-import { API_URL } from "@/lib/api";
+import { type CartItem, type Product } from "@toymarket/shared";
+import { giftFinderAdapter } from "@/lib/adapters/gift-finder.adapter";
+import { formatMoney } from "@/lib/models/format";
 import { ageLabel, productShopName, productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { useCart } from "@/stores/cart";
@@ -28,9 +29,7 @@ export function ChatPanel({ shopSlug, compact = false }: { shopSlug?: string; co
   // Greeting follows the selected language until the conversation starts.
   useEffect(() => {
     setMessages((m) =>
-      m.length <= 1
-        ? [{ role: "assistant", content: shopSlug ? t.chat.greetingShop : t.chat.greeting }]
-        : m,
+      m.length <= 1 ? [{ role: "assistant", content: shopSlug ? t.chat.greetingShop : t.chat.greeting }] : m,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locale, shopSlug]);
@@ -56,35 +55,17 @@ export function ChatPanel({ shopSlug, compact = false }: { shopSlug?: string; co
     const history = messages.map((m) => ({ role: m.role, content: m.content }));
     setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
     try {
-      const res = await fetch(`${API_URL}/chat/stream`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history, shopSlug, locale }),
-      });
-      if (!res.ok || !res.body) throw new Error(`Chat API ${res.status}`);
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const chunks = buffer.split("\n\n");
-        buffer = chunks.pop() ?? "";
-        for (const chunk of chunks) {
-          if (!chunk.startsWith("data: ")) continue;
-          const event = JSON.parse(chunk.slice(6)) as ChatStreamEvent;
-          if (event.type === "token") {
-            updateLast((msg) => ({ ...msg, content: msg.content + event.text }));
-          } else if (event.type === "products") {
-            updateLast((msg) => ({ ...msg, products: event.products }));
-          } else if (event.type === "cart") {
-            addItem(event.item as CartItem);
-          } else if (event.type === "error") {
-            updateLast((msg) => ({ ...msg, content: event.message }));
-          }
+      await giftFinderAdapter.streamChat({ message, history, shopSlug, locale }, (event) => {
+        if (event.type === "token") {
+          updateLast((msg) => ({ ...msg, content: msg.content + event.text }));
+        } else if (event.type === "products") {
+          updateLast((msg) => ({ ...msg, products: event.products }));
+        } else if (event.type === "cart") {
+          addItem(event.item as CartItem);
+        } else if (event.type === "error") {
+          updateLast((msg) => ({ ...msg, content: event.message }));
         }
-      }
+      });
     } catch {
       updateLast((msg) => ({ ...msg, content: t.chat.error }));
     } finally {
@@ -143,7 +124,7 @@ export function ChatPanel({ shopSlug, compact = false }: { shopSlug?: string; co
                         </p>
                         <div className="flex items-center justify-between">
                           <span className="font-display font-semibold text-blush-600">
-                            {formatPrice(p.priceCents)}
+                            {formatMoney(p.priceCents)}
                           </span>
                           <button
                             onClick={() => useCart.getState().add(p)}

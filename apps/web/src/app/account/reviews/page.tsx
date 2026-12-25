@@ -3,7 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { EmptyState, Stars } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatDate } from "@/lib/models/format";
+import { accountAdapter } from "@/lib/adapters/account.adapter";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/stores/auth";
@@ -13,10 +14,11 @@ export default function ReviewsPage() {
   const token = useAuth((s) => s.token);
   const reviews = useQuery({
     queryKey: queryKeys.myReviews(token),
-    queryFn: () => api.myReviews(token!),
+    queryFn: () => accountAdapter.myReviews(token!),
     enabled: Boolean(token),
   });
-  if (reviews.isLoading) return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
+  if (reviews.isLoading)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
   if (!reviews.data?.length) {
     return (
       <EmptyState emoji="⭐" title={t.account.noReviews}>
@@ -45,7 +47,7 @@ export default function ReviewsPage() {
           </div>
           <p className="mt-1 font-bold">{r.title}</p>
           <p className="text-sm text-plum-500">{r.body}</p>
-          <p className="mt-1 text-xs text-plum-300">{new Date(r.createdAt).toLocaleDateString()}</p>
+          <p className="mt-1 text-xs text-plum-300">{formatDate(r.createdAt)}</p>
         </li>
       ))}
     </ul>

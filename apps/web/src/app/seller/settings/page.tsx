@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/stores/auth";
@@ -14,11 +14,18 @@ export default function SellerSettingsPage() {
   const queryClient = useQueryClient();
   const shop = useQuery({
     queryKey: queryKeys.myShop(token),
-    queryFn: () => api.myShop(token!),
+    queryFn: () => sellerAdapter.myShop(token!),
     enabled: Boolean(token),
     retry: false,
   });
-  const [form, setForm] = useState({ name: "", nameAr: "", slug: "", tagline: "", taglineAr: "", brandColor: "#e88ca0" });
+  const [form, setForm] = useState({
+    name: "",
+    nameAr: "",
+    slug: "",
+    tagline: "",
+    taglineAr: "",
+    brandColor: "#e88ca0",
+  });
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -35,7 +42,7 @@ export default function SellerSettingsPage() {
   }, [shop.data]);
 
   const save = useMutation({
-    mutationFn: () => api.updateShop(token!, form),
+    mutationFn: () => sellerAdapter.updateShop(token!, form),
     onSuccess: () => {
       setNotice(t.seller.settingsSaved);
       queryClient.invalidateQueries({ queryKey: queryKeys.myShop() });
@@ -43,8 +50,10 @@ export default function SellerSettingsPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.seller.saveFailed),
   });
 
-  if (shop.isLoading) return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
-  if (!shop.data) return <p className="py-10 text-center font-semibold text-plum-400">{t.seller.noShopFound}</p>;
+  if (shop.isLoading)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
+  if (!shop.data)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.seller.noShopFound}</p>;
 
   return (
     <form
@@ -113,7 +122,9 @@ export default function SellerSettingsPage() {
           onChange={(e) => setForm({ ...form, brandColor: e.target.value })}
         />
       </div>
-      {notice && <p className="rounded-2xl bg-sage-50 px-4 py-2.5 text-sm font-semibold text-sage-900">{notice}</p>}
+      {notice && (
+        <p className="rounded-2xl bg-sage-50 px-4 py-2.5 text-sm font-semibold text-sage-900">{notice}</p>
+      )}
       <button
         disabled={save.isPending}
         className="w-full rounded-full bg-blush-400 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50"

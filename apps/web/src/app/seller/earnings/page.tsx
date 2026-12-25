@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { formatPrice } from "@toymarket/shared";
+
 import { StatusBadge } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatDate, formatMoney } from "@/lib/models/format";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { fmt } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -17,20 +18,22 @@ export default function SellerEarningsPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const earnings = useQuery({
     queryKey: queryKeys.sellerEarnings(token),
-    queryFn: () => api.earnings(token!),
+    queryFn: () => sellerAdapter.earnings(token!),
     enabled: Boolean(token),
   });
   const request = useMutation({
-    mutationFn: () => api.requestPayout(token!),
+    mutationFn: () => sellerAdapter.requestPayout(token!),
     onSuccess: (p) => {
-setNotice(fmt(t.seller.payoutRequested, { amount: formatPrice(p.amountCents) }));
+      setNotice(fmt(t.seller.payoutRequested, { amount: formatMoney(p.amountCents) }));
       queryClient.invalidateQueries({ queryKey: queryKeys.sellerEarnings() });
     },
     onError: (e) => setNotice(e instanceof Error ? e.message : t.seller.payoutError),
   });
 
-  if (earnings.isLoading) return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
-  if (!earnings.data) return <p className="py-10 text-center font-semibold text-plum-400">{t.seller.noShopFound}</p>;
+  if (earnings.isLoading)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
+  if (!earnings.data)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.seller.noShopFound}</p>;
   const e = earnings.data;
 
   return (
@@ -39,25 +42,25 @@ setNotice(fmt(t.seller.payoutRequested, { amount: formatPrice(p.amountCents) }))
         {[
           {
             label: t.seller.balance,
-            value: formatPrice(e.balanceCents),
+            value: formatMoney(e.balanceCents),
             icon: "💰",
             hint: t.seller.balanceHint,
           },
           {
             label: t.seller.pendingBalance,
-            value: formatPrice(e.pendingCents),
+            value: formatMoney(e.pendingCents),
             icon: "⏳",
             hint: t.seller.pendingHint,
           },
           {
             label: t.seller.totalEarnings,
-            value: formatPrice(e.totalEarningsCents),
+            value: formatMoney(e.totalEarningsCents),
             icon: "📈",
             hint: t.seller.totalEarningsHint,
           },
           {
             label: fmt(t.seller.commissionPaid, { rate: Math.round(e.commissionRate * 100) }),
-            value: formatPrice(e.totalCommissionCents),
+            value: formatMoney(e.totalCommissionCents),
             icon: "🏛️",
             hint: t.seller.commissionHint,
           },
@@ -75,26 +78,30 @@ setNotice(fmt(t.seller.payoutRequested, { amount: formatPrice(p.amountCents) }))
         <h2 className="font-semibold">{t.seller.payouts}</h2>
         <p className="mt-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{e.payoutMethodNote}</p>
         {notice && (
-          <p className="mt-3 rounded-2xl bg-sage-50 px-4 py-2.5 text-sm font-semibold text-sage-900">{notice}</p>
+          <p className="mt-3 rounded-2xl bg-sage-50 px-4 py-2.5 text-sm font-semibold text-sage-900">
+            {notice}
+          </p>
         )}
         <button
           onClick={() => request.mutate()}
           disabled={request.isPending || e.balanceCents <= 0}
           className="mt-4 rounded-full bg-blush-400 px-6 py-3 font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50"
         >
-          {fmt(t.seller.requestPayoutAmount, { amount: formatPrice(Math.max(0, e.balanceCents)) })}
+          {fmt(t.seller.requestPayoutAmount, { amount: formatMoney(Math.max(0, e.balanceCents)) })}
         </button>
         <div className="mt-5 space-y-3">
-          {e.payouts.length === 0 && <p className="text-sm font-medium text-plum-400">{t.seller.noPayouts}</p>}
+          {e.payouts.length === 0 && (
+            <p className="text-sm font-medium text-plum-400">{t.seller.noPayouts}</p>
+          )}
           {e.payouts.map((p) => (
             <div
               key={p.id}
               className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-200 pb-3 last:border-0"
             >
               <div>
-                <p className="font-bold">{formatPrice(p.amountCents)}</p>
+                <p className="font-bold">{formatMoney(p.amountCents)}</p>
                 <p className="text-sm text-plum-400">{p.note}</p>
-                <p className="text-xs text-plum-300">{new Date(p.createdAt).toLocaleDateString()}</p>
+                <p className="text-xs text-plum-300">{formatDate(p.createdAt)}</p>
               </div>
               <StatusBadge status={p.status} locale={locale} />
             </div>

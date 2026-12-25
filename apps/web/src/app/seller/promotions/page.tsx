@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { EmptyState, inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { fmt } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -18,11 +18,11 @@ export default function SellerPromotionsPage() {
 
   const coupons = useQuery({
     queryKey: queryKeys.sellerCoupons(token),
-    queryFn: () => api.sellerCoupons(token!),
+    queryFn: () => sellerAdapter.sellerCoupons(token!),
     enabled: Boolean(token),
   });
   const create = useMutation({
-    mutationFn: () => api.createCoupon(token!, form),
+    mutationFn: () => sellerAdapter.createCoupon(token!, form),
     onSuccess: (c) => {
       setNotice(fmt(t.seller.couponCreated, { code: c.code, percent: c.percentOff }));
       setForm({ code: "", percentOff: 10, description: "" });
@@ -31,7 +31,7 @@ export default function SellerPromotionsPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.seller.couponError),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api.deleteCoupon(token!, id),
+    mutationFn: (id: string) => sellerAdapter.deleteCoupon(token!, id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.sellerCoupons() }),
   });
 
@@ -39,7 +39,7 @@ export default function SellerPromotionsPage() {
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="h-fit rounded-3xl bg-white p-6 shadow-card">
         <h2 className="font-semibold">🎟️ {t.seller.createCouponTitle}</h2>
-<p className="mt-1 text-sm font-medium text-plum-400">{t.seller.couponNote}</p>
+        <p className="mt-1 text-sm font-medium text-plum-400">{t.seller.couponNote}</p>
         <form
           className="mt-4 space-y-4"
           onSubmit={(e) => {
@@ -89,7 +89,9 @@ export default function SellerPromotionsPage() {
             {t.seller.createCoupon}
           </button>
         </form>
-<div className="mt-5 rounded-3xl bg-blush-50 p-4 text-sm font-semibold text-blush-700">⚡ {t.seller.flashTip}</div>
+        <div className="mt-5 rounded-3xl bg-blush-50 p-4 text-sm font-semibold text-blush-700">
+          ⚡ {t.seller.flashTip}
+        </div>
       </section>
 
       <section>
@@ -101,10 +103,7 @@ export default function SellerPromotionsPage() {
         )}
         <div className="space-y-3">
           {(coupons.data ?? []).map((c) => (
-            <article
-              key={c.id}
-              className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-card"
-            >
+            <article key={c.id} className="flex items-center gap-4 rounded-3xl bg-white p-5 shadow-card">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blush-50 text-2xl">
                 🎟️
               </div>

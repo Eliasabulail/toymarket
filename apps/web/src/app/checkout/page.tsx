@@ -3,9 +3,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { formatPrice, type Order, type PaymentMethod } from "@toymarket/shared";
+import { type Order, type PaymentMethod } from "@toymarket/shared";
 import { EmptyState, StatusBadge, inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatMoney } from "@/lib/models/format";
+import { ordersAdapter } from "@/lib/adapters/orders.adapter";
 import { fmt, productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -41,7 +42,10 @@ export default function CheckoutPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  const methodsInfo = useQuery({ queryKey: queryKeys.paymentMethods(), queryFn: () => api.paymentMethods() });
+  const methodsInfo = useQuery({
+    queryKey: queryKeys.paymentMethods(),
+    queryFn: () => ordersAdapter.paymentMethods(),
+  });
 
   const validMethods = useMemo<PaymentMethod[]>(() => {
     const digital = hasDigital();
@@ -64,7 +68,7 @@ export default function CheckoutPage() {
 
   const placeOrder = useMutation({
     mutationFn: () =>
-      api.createOrder(
+      ordersAdapter.createOrder(
         {
           email,
           couponCode: couponCode.trim() || undefined,
@@ -82,31 +86,31 @@ export default function CheckoutPage() {
       setOrder(created);
       clear();
       if (created.paymentMethod === "stripe") {
-        const session = await api.stripeSession(created.id).catch(() => null);
+        const session = await ordersAdapter.stripeSession(created.id).catch(() => null);
         if (session?.status === "created" && session.url) {
           window.location.href = session.url;
           return;
         }
-setMessage(session?.message ?? t.checkout.stripeNotConfigured);
+        setMessage(session?.message ?? t.checkout.stripeNotConfigured);
       } else if (created.paymentMethod === "paddle") {
-        const checkout = await api.paddleCheckout(created.id).catch(() => null);
-setMessage(
+        const checkout = await ordersAdapter.paddleCheckout(created.id).catch(() => null);
+        setMessage(
           checkout?.status === "created"
             ? t.checkout.paddleCreated
             : (checkout?.message ?? t.checkout.paddleNotConfigured),
         );
       } else {
-setMessage(t.checkout.codPlaced);
+        setMessage(t.checkout.codPlaced);
       }
     },
     onError: (e) => setMessage(e instanceof Error ? e.message : t.checkout.errorGeneric),
   });
 
   const demoPay = useMutation({
-    mutationFn: () => api.demoPay(order!.id),
+    mutationFn: () => ordersAdapter.demoPay(order!.id),
     onSuccess: (paid) => {
       setOrder(paid);
-setMessage(t.checkout.demoPaid);
+      setMessage(t.checkout.demoPaid);
     },
     onError: (e) => setMessage(e instanceof Error ? e.message : t.checkout.demoPayError),
   });
@@ -118,11 +122,15 @@ setMessage(t.checkout.demoPaid);
           <h1 className="text-2xl font-semibold">✅ {fmt(t.checkout.orderNumber, { id: order.id })}</h1>
           <p className="mt-1 text-plum-400">
             {METHOD_ICONS[order.paymentMethod]} {methodMeta[order.paymentMethod].title} · {t.common.total}{" "}
-            {formatPrice(order.totalCents)}
-            {order.codFeeCents > 0 ? ` (${fmt(t.checkout.inclCodFee, { amount: formatPrice(order.codFeeCents) })})` : ""}
+            {formatMoney(order.totalCents)}
+            {order.codFeeCents > 0
+              ? ` (${fmt(t.checkout.inclCodFee, { amount: formatMoney(order.codFeeCents) })})`
+              : ""}
           </p>
           {message && (
-            <p className="mt-3 rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{message}</p>
+            <p className="mt-3 rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">
+              {message}
+            </p>
           )}
           <div className="mt-5 space-y-4">
             {order.subOrders.map((sub) => (
@@ -137,7 +145,7 @@ setMessage(t.checkout.demoPaid);
                       <span>
                         {i.emoji} {productTitle(i, locale)} × {i.quantity}
                       </span>
-                      <span className="font-medium">{formatPrice(i.priceCents * i.quantity)}</span>
+                      <span className="font-medium">{formatMoney(i.priceCents * i.quantity)}</span>
                     </li>
                   ))}
                 </ul>
@@ -145,10 +153,10 @@ setMessage(t.checkout.demoPaid);
                   {sub.isDigital
                     ? t.checkout.digitalDelivery
                     : fmt(t.checkout.shippingLine, {
-                        amount: sub.shippingCents === 0 ? t.common.free : formatPrice(sub.shippingCents),
+                        amount: sub.shippingCents === 0 ? t.common.free : formatMoney(sub.shippingCents),
                       })}
                   {sub.discountCents > 0
-                    ? ` · ${fmt(t.checkout.discountLine, { amount: formatPrice(sub.discountCents) })}`
+                    ? ` · ${fmt(t.checkout.discountLine, { amount: formatMoney(sub.discountCents) })}`
                     : ""}
                 </p>
               </section>
@@ -278,7 +286,7 @@ setMessage(t.checkout.demoPaid);
                         {methodMeta[m].title}
                         {m === "cod" && methodsInfo.data && (
                           <span className="rounded-full bg-sage-100 px-2 py-0.5 text-xs font-semibold text-sage-900">
-                            {fmt(t.checkout.feeBadge, { amount: formatPrice(methodsInfo.data.cod.feeCents) })}
+                            {fmt(t.checkout.feeBadge, { amount: formatMoney(methodsInfo.data.cod.feeCents) })}
                           </span>
                         )}
                         {valid && !configured && (
@@ -292,9 +300,7 @@ setMessage(t.checkout.demoPaid);
                           </span>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-sm text-plum-400">
-                        {methodMeta[m].blurb}
-                      </span>
+                      <span className="mt-0.5 block text-sm text-plum-400">{methodMeta[m].blurb}</span>
                     </span>
                   </label>
                 );
@@ -354,7 +360,7 @@ setMessage(t.checkout.demoPaid);
                     placeholder={t.checkout.city}
                   />
                 </div>
-<p className="self-end text-xs font-medium text-sage-900">{t.checkout.codSellerNote}</p>
+                <p className="self-end text-xs font-medium text-sage-900">{t.checkout.codSellerNote}</p>
               </div>
             )}
           </section>
@@ -371,7 +377,9 @@ setMessage(t.checkout.demoPaid);
             />
           </section>
 
-          {message && <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{message}</p>}
+          {message && (
+            <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{message}</p>
+          )}
           <button
             disabled={placeOrder.isPending}
             className="hidden w-full rounded-full bg-blush-400 py-3.5 text-lg font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50 md:block"
@@ -379,8 +387,8 @@ setMessage(t.checkout.demoPaid);
             {placeOrder.isPending
               ? t.checkout.placing
               : selected === "cod"
-                ? fmt(t.checkout.placeCodOrder, { amount: formatPrice(totalCents() + codFee) })
-                : fmt(t.checkout.placeOrderAmount, { amount: formatPrice(totalCents()) })}
+                ? fmt(t.checkout.placeCodOrder, { amount: formatMoney(totalCents() + codFee) })
+                : fmt(t.checkout.placeOrderAmount, { amount: formatMoney(totalCents()) })}
           </button>
         </form>
 
@@ -396,13 +404,13 @@ setMessage(t.checkout.demoPaid);
                       <span className="line-clamp-1">
                         {i.emoji} {productTitle(i, locale)} × {i.quantity}
                       </span>
-                      <span>{formatPrice(i.priceCents * i.quantity)}</span>
+                      <span>{formatMoney(i.priceCents * i.quantity)}</span>
                     </li>
                   ))}
                 </ul>
                 <p className="mt-1 flex justify-between text-sm font-semibold">
                   <span>{t.common.subtotal}</span>
-                  <span>{formatPrice(g.subtotalCents)}</span>
+                  <span>{formatMoney(g.subtotalCents)}</span>
                 </p>
               </div>
             ))}
@@ -410,20 +418,20 @@ setMessage(t.checkout.demoPaid);
           <dl className="mt-4 space-y-1.5 border-t pt-3 text-sm">
             <div className="flex justify-between">
               <dt className="text-plum-400">{t.checkout.itemsSubtotal}</dt>
-              <dd>{formatPrice(totalCents())}</dd>
+              <dd>{formatMoney(totalCents())}</dd>
             </div>
             {codFee > 0 && (
               <div className="flex justify-between">
                 <dt className="text-plum-400">{t.checkout.codFeeLabel}</dt>
-                <dd>{formatPrice(codFee)}</dd>
+                <dd>{formatMoney(codFee)}</dd>
               </div>
             )}
             <div className="flex justify-between text-base font-bold">
               <dt>{t.common.total}</dt>
-              <dd>{formatPrice(totalCents() + codFee)}</dd>
+              <dd>{formatMoney(totalCents() + codFee)}</dd>
             </div>
           </dl>
-<p className="mt-2 text-xs font-medium text-plum-400">{t.checkout.summaryNote}</p>
+          <p className="mt-2 text-xs font-medium text-plum-400">{t.checkout.summaryNote}</p>
         </aside>
       </div>
 
@@ -438,9 +446,7 @@ setMessage(t.checkout.demoPaid);
             <p className="text-[11px] font-medium uppercase tracking-wide text-plum-400">
               {selected === "cod" ? t.checkout.payOnDelivery : t.common.total}
             </p>
-            <p className="truncate text-lg font-bold leading-tight">
-              {formatPrice(totalCents() + codFee)}
-            </p>
+            <p className="truncate text-lg font-bold leading-tight">{formatMoney(totalCents() + codFee)}</p>
           </div>
           <button
             type="submit"

@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { formatPrice } from "@toymarket/shared";
+
 import { EmptyState, ProductImage, StatusBadge } from "@/components/ui";
-import { api } from "@/lib/api";
+import { formatMoney } from "@/lib/models/format";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { fmt, productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -16,11 +17,11 @@ export default function SellerProductsPage() {
   const queryClient = useQueryClient();
   const products = useQuery({
     queryKey: queryKeys.sellerProducts(token),
-    queryFn: () => api.sellerProducts(token!),
+    queryFn: () => sellerAdapter.sellerProducts(token!),
     enabled: Boolean(token),
   });
   const remove = useMutation({
-    mutationFn: (id: string) => api.deleteProduct(token!, id),
+    mutationFn: (id: string) => sellerAdapter.deleteProduct(token!, id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.sellerProducts() }),
   });
 
@@ -35,10 +36,12 @@ export default function SellerProductsPage() {
           + {t.seller.addProductAi}
         </Link>
       </div>
-      {products.isLoading && <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>}
+      {products.isLoading && (
+        <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>
+      )}
       {products.data?.length === 0 && (
         <EmptyState emoji="🧸" title={t.seller.noProducts}>
-<p>{t.seller.noProductsBody}</p>
+          <p>{t.seller.noProductsBody}</p>
         </EmptyState>
       )}
       <div className="space-y-3">
@@ -56,18 +59,23 @@ export default function SellerProductsPage() {
               emojiClassName="text-4xl"
             />
             <div className="min-w-0 flex-1">
-              <Link href={`/product/${p.slug}`} className="line-clamp-1 font-bold text-plum-700 hover:text-blush-600">
+              <Link
+                href={`/product/${p.slug}`}
+                className="line-clamp-1 font-bold text-plum-700 hover:text-blush-600"
+              >
                 {productTitle(p, locale)}
               </Link>
               <p className="text-sm text-plum-400">
-                {p.categorySlug.replaceAll("-", " ")} · {p.isDigital ? `⚡ ${t.product.digitalDownload}` : `📦 ${t.product.physicalProduct}`} ·{" "}
-                {fmt(t.common.sold, { count: p.soldCount.toLocaleString() })} · {fmt(t.common.inStock, { count: p.stock })} · ★ {p.rating || "—"}
+                {p.categorySlug.replaceAll("-", " ")} ·{" "}
+                {p.isDigital ? `⚡ ${t.product.digitalDownload}` : `📦 ${t.product.physicalProduct}`} ·{" "}
+                {fmt(t.common.sold, { count: p.soldCount.toLocaleString() })} ·{" "}
+                {fmt(t.common.inStock, { count: p.stock })} · ★ {p.rating || "—"}
               </p>
             </div>
             <div className="text-end">
-              <p className="text-lg font-bold text-blush-600">{formatPrice(p.priceCents)}</p>
+              <p className="text-lg font-bold text-blush-600">{formatMoney(p.priceCents)}</p>
               {p.compareAtCents && (
-                <p className="text-sm text-plum-300 line-through">{formatPrice(p.compareAtCents)}</p>
+                <p className="text-sm text-plum-300 line-through">{formatMoney(p.compareAtCents)}</p>
               )}
             </div>
             <StatusBadge status={p.status} locale={locale} />

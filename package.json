@@ -25,7 +25,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm --filter @toymarket/api test"
+    "test": "pnpm --filter @toymarket/api test && pnpm --filter @toymarket/web test"
   },
   "version": "0.1.0"
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { RequireLogin, StatusBadge } from "@/components/ui";
-import { api } from "@/lib/api";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { shopName } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -26,7 +26,7 @@ export default function SellerLayout({ children }: { children: ReactNode }) {
   const user = useAuth((s) => s.user);
   const shop = useQuery({
     queryKey: queryKeys.myShop(token),
-    queryFn: () => api.myShop(token!),
+    queryFn: () => sellerAdapter.myShop(token!),
     enabled: Boolean(token && user?.roles.includes("seller")),
     retry: false,
   });
@@ -65,16 +65,23 @@ export default function SellerLayout({ children }: { children: ReactNode }) {
               href={`/shop/${shop.data.slug}`}
               className="text-sm font-bold text-blush-600 hover:underline"
             >
-              {t.seller.viewPublicShop} <span aria-hidden className="inline-block rtl:-scale-x-100">→</span>
+              {t.seller.viewPublicShop}{" "}
+              <span aria-hidden className="inline-block rtl:-scale-x-100">
+                →
+              </span>
             </Link>
           </>
         )}
       </div>
       {shop.data?.status === "pending" && (
-<p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">⏳ {t.seller.pendingApproval}</p>
+        <p className="mt-3 rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+          ⏳ {t.seller.pendingApproval}
+        </p>
       )}
       {shop.data?.status === "suspended" && (
-<p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">🚫 {t.seller.suspendedNote}</p>
+        <p className="mt-3 rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+          🚫 {t.seller.suspendedNote}
+        </p>
       )}
       <nav
         className="no-scrollbar -mx-6 mt-4 flex snap-x gap-2 overflow-x-auto scroll-px-6 px-6 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"

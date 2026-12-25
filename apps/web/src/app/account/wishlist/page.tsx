@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductCard";
 import { EmptyState } from "@/components/ui";
-import { api } from "@/lib/api";
+import { accountAdapter } from "@/lib/adapters/account.adapter";
 import { productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -16,15 +16,16 @@ export default function WishlistPage() {
   const queryClient = useQueryClient();
   const wishlist = useQuery({
     queryKey: queryKeys.wishlist(token),
-    queryFn: () => api.wishlist(token!),
+    queryFn: () => accountAdapter.wishlist(token!),
     enabled: Boolean(token),
   });
   const remove = useMutation({
-    mutationFn: (productId: string) => api.removeWishlist(token!, productId),
+    mutationFn: (productId: string) => accountAdapter.removeWishlist(token!, productId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.wishlist() }),
   });
 
-  if (wishlist.isLoading) return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
+  if (wishlist.isLoading)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
   if (!wishlist.data?.length) {
     return (
       <EmptyState emoji="❤️" title={t.account.noWishlist}>

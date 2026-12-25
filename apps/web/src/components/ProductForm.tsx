@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Product } from "@toymarket/shared";
 import { inputCls, labelCls } from "@/components/ui";
-import { api } from "@/lib/api";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
 import { categoryName } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -26,7 +27,10 @@ export function ProductForm({ existing }: { existing?: Product }) {
   const { locale, t } = useLocale();
   const router = useRouter();
   const token = useAuth((s) => s.token);
-  const categories = useQuery({ queryKey: queryKeys.categories(), queryFn: () => api.categories() });
+  const categories = useQuery({
+    queryKey: queryKeys.categories(),
+    queryFn: () => catalogAdapter.categories(),
+  });
   const [keywords, setKeywords] = useState("");
   const [aiNote, setAiNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +66,7 @@ export function ProductForm({ existing }: { existing?: Product }) {
 
   const assist = useMutation({
     mutationFn: () =>
-      api.listingAssist(token!, {
+      sellerAdapter.listingAssist(token!, {
         keywords,
         categorySlug: form.categorySlug,
         priceUsd: form.priceUsd ? parseFloat(form.priceUsd) : undefined,
@@ -74,7 +78,7 @@ export function ProductForm({ existing }: { existing?: Product }) {
         description: result.description,
         tags: result.tags.join(", "),
       }));
-setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller.aiDemoGenerated}`);
+      setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller.aiDemoGenerated}`);
     },
     onError: (e) => setError(e instanceof Error ? e.message : t.seller.aiAssistError),
   });
@@ -127,7 +131,9 @@ setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller
           .map((t) => t.trim())
           .filter(Boolean),
       };
-      return existing ? api.updateProduct(token!, existing.id, body) : api.createProduct(token!, body);
+      return existing
+        ? sellerAdapter.updateProduct(token!, existing.id, body)
+        : sellerAdapter.createProduct(token!, body);
     },
     onSuccess: () => router.push("/seller/products"),
     onError: (e) => setError(e instanceof Error ? e.message : t.seller.saveProductError),
@@ -145,7 +151,7 @@ setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller
       {/* AI listing assistant */}
       <section className="rounded-[32px] bg-gradient-to-br from-sage-100 to-blush-100 p-6 shadow-card">
         <h2 className="font-semibold">🤖 {t.seller.aiAssist}</h2>
-<p className="mt-1 text-sm font-medium text-plum-500">{t.seller.aiAssistNote}</p>
+        <p className="mt-1 text-sm font-medium text-plum-500">{t.seller.aiAssistNote}</p>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
           <input
             className="min-h-[48px] flex-1 rounded-full border border-white bg-white px-5 py-2.5 text-sm font-medium text-plum-900 shadow-soft outline-none placeholder:text-plum-300"
@@ -162,7 +168,11 @@ setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller
             {assist.isPending ? t.seller.aiGenerating : `✨ ${t.seller.aiGenerate}`}
           </button>
         </div>
-        {aiNote && <p className="mt-3 rounded-2xl bg-white/80 px-4 py-2.5 text-sm font-semibold text-plum-600">{aiNote}</p>}
+        {aiNote && (
+          <p className="mt-3 rounded-2xl bg-white/80 px-4 py-2.5 text-sm font-semibold text-plum-600">
+            {aiNote}
+          </p>
+        )}
       </section>
 
       <section className="space-y-4 rounded-3xl bg-white p-5 shadow-card sm:p-6">
@@ -338,7 +348,7 @@ setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller
             className={`rounded-3xl p-5 text-start ring-1 transition ${!form.isDigital ? "bg-blush-50 ring-2 ring-blush-300" : "ring-blush-100 hover:bg-cream"}`}
           >
             <p className="font-bold text-plum-700">📦 {t.product.physicalProduct}</p>
-<p className="mt-1 text-sm font-medium text-plum-400">{t.seller.physicalDesc}</p>
+            <p className="mt-1 text-sm font-medium text-plum-400">{t.seller.physicalDesc}</p>
           </button>
           <button
             type="button"
@@ -346,7 +356,7 @@ setAiNote(`🤖 ${result.mode === "openrouter" ? t.seller.aiGenerated : t.seller
             className={`rounded-3xl p-5 text-start ring-1 transition ${form.isDigital ? "bg-blush-50 ring-2 ring-blush-300" : "ring-blush-100 hover:bg-cream"}`}
           >
             <p className="font-bold text-plum-700">⚡ {t.product.digitalDownload}</p>
-<p className="mt-1 text-sm font-medium text-plum-400">{t.seller.digitalDesc}</p>
+            <p className="mt-1 text-sm font-medium text-plum-400">{t.seller.digitalDesc}</p>
           </button>
         </div>
         {!form.isDigital && (

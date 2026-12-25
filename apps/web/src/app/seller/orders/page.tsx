@@ -2,9 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { formatPrice, type SubOrder } from "@toymarket/shared";
+import { type SubOrder } from "@toymarket/shared";
 import { EmptyState, StatusBadge } from "@/components/ui";
-import { api, type SellerSubOrder } from "@/lib/api";
+import { formatDate, formatMoney } from "@/lib/models/format";
+import { sellerAdapter } from "@/lib/adapters/seller.adapter";
+import type { SellerSubOrder } from "@/lib/models/commerce";
 import { fmt, productTitle, statusLabel, type Dict } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { queryKeys } from "@/lib/query-keys";
@@ -51,16 +53,16 @@ export default function SellerOrdersPage() {
 
   const orders = useQuery({
     queryKey: queryKeys.sellerOrders(token),
-    queryFn: () => api.sellerOrders(token!),
+    queryFn: () => sellerAdapter.sellerOrders(token!),
     enabled: Boolean(token),
   });
   const setStatus = useMutation({
     mutationFn: ({ subId, status }: { subId: string; status: string }) =>
-      api.setSubOrderStatus(token!, subId, status),
+      sellerAdapter.setSubOrderStatus(token!, subId, status),
     onSuccess: (sub) => {
       setNotice(
         sub.status === "delivered_paid"
-          ? `💵 ${fmt(t.seller.cashCollectedNote, { amount: formatPrice(sub.sellerEarningsCents) })}`
+          ? `💵 ${fmt(t.seller.cashCollectedNote, { amount: formatMoney(sub.sellerEarningsCents) })}`
           : fmt(t.seller.orderNowStatus, { id: sub.id, status: statusLabel(t, sub.status) }),
       );
       queryClient.invalidateQueries({ queryKey: queryKeys.sellerOrders() });
@@ -69,7 +71,8 @@ export default function SellerOrdersPage() {
     onError: (e) => setNotice(e instanceof Error ? e.message : t.seller.statusUpdateFailed),
   });
 
-  if (orders.isLoading) return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
+  if (orders.isLoading)
+    return <p className="py-10 text-center font-semibold text-plum-400">{t.common.loading}</p>;
   const all = orders.data ?? [];
   const shown = all.filter((o: SellerSubOrder) =>
     filter === "all" ? true : filter === "todo" ? actionsFor(o, t).length > 0 : o.paymentMethod === filter,
@@ -98,7 +101,9 @@ export default function SellerOrdersPage() {
           </button>
         ))}
       </div>
-      {notice && <p className="mb-4 rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{notice}</p>}
+      {notice && (
+        <p className="mb-4 rounded-2xl bg-sage-50 px-4 py-3 text-sm font-semibold text-sage-900">{notice}</p>
+      )}
       {shown.length === 0 && (
         <EmptyState emoji="📦" title={t.seller.noOrdersHere}>
           <p>{t.seller.noOrdersHereBody}</p>
@@ -118,7 +123,7 @@ export default function SellerOrdersPage() {
                   · {sub.id}
                 </p>
                 <p className="text-sm text-plum-400">
-                  {fmt(t.seller.buyerLine, { email: sub.buyerEmail })} · {new Date(sub.createdAt).toLocaleDateString()}
+                  {fmt(t.seller.buyerLine, { email: sub.buyerEmail })} · {formatDate(sub.createdAt)}
                 </p>
               </div>
               <StatusBadge status={sub.status} locale={locale} />
@@ -137,7 +142,7 @@ export default function SellerOrdersPage() {
                         </span>
                       ))}
                   </span>
-                  <span className="font-medium">{formatPrice(i.priceCents * i.quantity)}</span>
+                  <span className="font-medium">{formatMoney(i.priceCents * i.quantity)}</span>
                 </li>
               ))}
             </ul>
@@ -155,24 +160,26 @@ export default function SellerOrdersPage() {
             <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <div>
                 <dt className="text-plum-400">{t.common.subtotal}</dt>
-                <dd className="font-bold">{formatPrice(sub.subtotalCents)}</dd>
+                <dd className="font-bold">{formatMoney(sub.subtotalCents)}</dd>
               </div>
               <div>
                 <dt className="text-plum-400">{t.common.shipping}</dt>
-                <dd className="font-bold">{formatPrice(sub.shippingCents)}</dd>
+                <dd className="font-bold">{formatMoney(sub.shippingCents)}</dd>
               </div>
               <div>
-                <dt className="text-plum-400">{fmt(t.seller.commission, { rate: Math.round(sub.commissionRate * 100) })}</dt>
-                <dd className="font-bold text-red-600">−{formatPrice(sub.commissionCents)}</dd>
+                <dt className="text-plum-400">
+                  {fmt(t.seller.commission, { rate: Math.round(sub.commissionRate * 100) })}
+                </dt>
+                <dd className="font-bold text-red-600">−{formatMoney(sub.commissionCents)}</dd>
               </div>
               <div>
                 <dt className="text-plum-400">{t.seller.youEarn}</dt>
-                <dd className="font-bold text-sage-700">{formatPrice(sub.sellerEarningsCents)}</dd>
+                <dd className="font-bold text-sage-700">{formatMoney(sub.sellerEarningsCents)}</dd>
               </div>
             </dl>
             {sub.paymentMethod === "cod" &&
               !["delivered_paid", "refused", "cancelled"].includes(sub.status) && (
-<p className="mt-2 text-xs font-medium text-plum-400">{t.seller.codEarningsNote}</p>
+                <p className="mt-2 text-xs font-medium text-plum-400">{t.seller.codEarningsNote}</p>
               )}
             <div className="mt-4 flex flex-wrap gap-2">
               {actionsFor(sub, t).map((a) => (

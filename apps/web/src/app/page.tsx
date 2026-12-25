@@ -4,11 +4,11 @@ import { AgeChips, AiHero, Countdown } from "@/components/HomeBits";
 import { Mascot } from "@/components/Mascot";
 import { ProductGrid, ProductRow } from "@/components/ProductCard";
 import { Stars } from "@/components/ui";
-import { api } from "@/lib/api";
+import { catalogAdapter } from "@/lib/adapters/catalog.adapter";
 import { categoryName, fmt, shopName, shopTagline } from "@/lib/i18n";
 import { getServerDict } from "@/lib/locale-server";
 
-/** Dynamic shell + 60s fetch data cache (see lib/api getCached):
+/** Dynamic shell + 60s fetch data cache (see catalog adapter cached reads):
  *  never serves an empty catalog baked at build time. */
 export const dynamic = "force-dynamic";
 
@@ -20,21 +20,26 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-const TILE_BG = ["bg-[#fdf3d8]", "bg-[#fde7ee]", "bg-[#fdeedd]", "bg-[#efe7fb]", "bg-[#e9e4fb]", "bg-[#e2f5e4]", "bg-[#e0eefb]", "bg-[#fde7ee]"];
+const TILE_BG = [
+  "bg-[#fdf3d8]",
+  "bg-[#fde7ee]",
+  "bg-[#fdeedd]",
+  "bg-[#efe7fb]",
+  "bg-[#e9e4fb]",
+  "bg-[#e2f5e4]",
+  "bg-[#e0eefb]",
+  "bg-[#fde7ee]",
+];
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ age?: string }>;
-}) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ age?: string }> }) {
   const { age: ageParam } = await searchParams;
   const age = AgeBucketSchema.safeParse(ageParam).success ? ageParam : undefined;
   const { locale, t } = await getServerDict();
   const [categories, deals, recommended, shops] = await Promise.all([
-    safe(() => api.categories(), []),
-    safe(() => api.deals(12, age), []),
-    safe(() => api.recommendations(undefined, 10, age), []),
-    safe(() => api.shops(), []),
+    safe(() => catalogAdapter.categories(), []),
+    safe(() => catalogAdapter.deals(12, age), []),
+    safe(() => catalogAdapter.recommendations(undefined, 10, age), []),
+    safe(() => catalogAdapter.shops(), []),
   ]);
 
   return (
@@ -86,7 +91,9 @@ export default async function HomePage({
               href={`/category/${c.slug}`}
               className="rounded-[22px] bg-white px-1.5 py-3 text-center shadow-card transition hover:shadow-lift active:scale-[0.98]"
             >
-              <span className={`mx-2 flex h-10 items-center justify-center rounded-[18px] text-2xl ${TILE_BG[i % TILE_BG.length]}`}>
+              <span
+                className={`mx-2 flex h-10 items-center justify-center rounded-[18px] text-2xl ${TILE_BG[i % TILE_BG.length]}`}
+              >
                 {c.emoji}
               </span>
               <span className="mt-1.5 block min-h-[2.2em] px-0.5 text-[12px] font-bold leading-tight text-plum-600">
@@ -108,7 +115,10 @@ export default async function HomePage({
           <h2 className="text-xl font-semibold">{t.home.sweetDeals}</h2>
           <span className="ms-auto flex items-center gap-3">
             <Countdown />
-            <Link href="/search?sort=discount" className="hidden text-sm font-bold text-blush-500 hover:text-blush-600 sm:inline">
+            <Link
+              href="/search?sort=discount"
+              className="hidden text-sm font-bold text-blush-500 hover:text-blush-600 sm:inline"
+            >
               {t.home.seeAllDeals}
             </Link>
           </span>
@@ -161,7 +171,9 @@ export default async function HomePage({
               </div>
               <p className="mt-3 font-bold text-plum-700">{shopName(shop, locale)}</p>
               <Stars rating={shop.rating} count={shop.reviewsCount} locale={locale} />
-              <p className="mt-1 line-clamp-2 text-sm font-medium text-plum-400">{shopTagline(shop, locale)}</p>
+              <p className="mt-1 line-clamp-2 text-sm font-medium text-plum-400">
+                {shopTagline(shop, locale)}
+              </p>
               <p className="mt-2 text-xs font-semibold text-plum-300">
                 {fmt(t.common.sales, { count: shop.salesCount.toLocaleString() })}
               </p>

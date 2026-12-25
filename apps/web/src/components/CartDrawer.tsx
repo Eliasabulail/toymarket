@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { formatPrice } from "@toymarket/shared";
+
 import { useShallow } from "zustand/react/shallow";
+import { formatMoney } from "@/lib/models/format";
 import { fmt, productTitle } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale";
 import { useCart } from "@/stores/cart";
@@ -34,7 +35,9 @@ export function CartDrawer() {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b px-5 py-4">
-          <h2 className="text-lg font-semibold">🧺 {t.cart.title} ({count()})</h2>
+          <h2 className="text-lg font-semibold">
+            🧺 {t.cart.title} ({count()})
+          </h2>
           <button
             onClick={() => setDrawerOpen(false)}
             className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-cream-200"
@@ -45,14 +48,14 @@ export function CartDrawer() {
         </div>
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {cartGroups.length === 0 && (
-<p className="py-10 text-center font-medium text-plum-400">{t.cart.empty}</p>
+            <p className="py-10 text-center font-medium text-plum-400">{t.cart.empty}</p>
           )}
           {cartGroups.map((group) => (
             <section key={group.shopId}>
               <p className="mb-2 text-sm font-bold">
                 🏪 {group.shopName}
                 <span className="ms-2 font-normal text-plum-400">
-                  {fmt(t.cart.subtotalLine, { amount: formatPrice(group.subtotalCents) })}
+                  {fmt(t.cart.subtotalLine, { amount: formatMoney(group.subtotalCents) })}
                 </span>
               </p>
               <ul className="space-y-3">
@@ -67,7 +70,9 @@ export function CartDrawer() {
                       emojiClassName="text-3xl"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm font-bold text-plum-700">{productTitle(item, locale)}</p>
+                      <p className="line-clamp-2 text-sm font-bold text-plum-700">
+                        {productTitle(item, locale)}
+                      </p>
                       {Object.entries(item.personalization)
                         .filter(([, v]) => v)
                         .map(([k, v]) => (
@@ -80,7 +85,7 @@ export function CartDrawer() {
                       </p>
                       <div className="mt-1.5 flex items-center gap-3">
                         <span className="font-bold text-blush-600">
-                          {formatPrice(item.priceCents * item.quantity)}
+                          {formatMoney(item.priceCents * item.quantity)}
                         </span>
                         <span className="flex items-center gap-1 text-sm">
                           <button
@@ -120,7 +125,7 @@ export function CartDrawer() {
           >
             <div className="mb-3 flex justify-between font-bold">
               <span>{t.cart.totalBefore}</span>
-              <span>{formatPrice(totalCents())}</span>
+              <span>{formatMoney(totalCents())}</span>
             </div>
             <Link
               href="/checkout"
@@ -129,7 +134,7 @@ export function CartDrawer() {
             >
               {t.common.checkout}
             </Link>
-<p className="mt-2 text-center text-xs font-medium text-plum-400">{t.cart.checkoutNote}</p>
+            <p className="mt-2 text-center text-xs font-medium text-plum-400">{t.cart.checkoutNote}</p>
           </div>
         )}
       </aside>
