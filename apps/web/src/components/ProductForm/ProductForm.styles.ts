@@ -1,0 +1,30 @@
+export const styles = {
+  root: "space-y-5",
+  sectionCard: "rounded-[32px] bg-gradient-to-br from-sage-100 to-blush-100 p-6 shadow-card",
+  headingStrong: "font-semibold",
+  paragraph: "mt-1 text-sm font-medium text-plum-500",
+  containerRow: "mt-3 flex flex-col gap-2 sm:flex-row",
+  inputPill:
+    "min-h-[48px] flex-1 rounded-full border border-white bg-white px-5 py-2.5 text-sm font-medium text-plum-900 shadow-soft outline-none placeholder:text-plum-300",
+  buttonPill:
+    "rounded-full bg-sage-300 px-5 py-2.5 font-bold text-sage-900 shadow-soft transition hover:bg-sage-200 disabled:opacity-50",
+  paragraphStrong: "mt-3 rounded-2xl bg-white/80 px-4 py-2.5 text-sm font-semibold text-plum-600",
+  sectionCard2: "space-y-4 rounded-3xl bg-white p-5 shadow-card sm:p-6",
+  containerGrid: "grid gap-4 sm:grid-cols-3",
+  containerRow2: "flex flex-wrap gap-1.5 pt-1",
+  button: "h-9 w-9 rounded-full bg-gradient-to-br ",
+  button2: " ",
+  button3: "ring-2 ring-blush-400 ring-offset-2",
+  headingStrong2: "font-bold",
+  containerGrid2: "grid gap-2 sm:grid-cols-2",
+  button4: "rounded-3xl p-5 text-start ring-1 transition ",
+  button5: "bg-blush-50 ring-2 ring-blush-300",
+  button6: "ring-blush-100 hover:bg-cream",
+  paragraphStrong2: "font-bold text-plum-700",
+  paragraph2: "mt-1 text-sm font-medium text-plum-400",
+  labelRow: "flex items-end gap-2 pb-2.5 text-sm font-bold text-plum-600",
+  labelRow2: "flex items-center gap-2 text-sm font-bold text-plum-600",
+  paragraphStrong3: "rounded-2xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700",
+  buttonPill2:
+    "w-full rounded-full bg-blush-400 py-3.5 text-lg font-bold text-white shadow-soft transition hover:bg-blush-500 disabled:opacity-50",
+} as const;

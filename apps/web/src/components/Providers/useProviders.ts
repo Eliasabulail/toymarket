@@ -1,0 +1,28 @@
+import { QueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/stores/auth";
+import { useCart } from "@/stores/cart";
+
+export function useProviders() {
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            // Catalog data changes slowly; orders/chat pass their own
+            // freshness needs. Avoid refetch storms on focus/remount.
+            staleTime: 60_000,
+            gcTime: 5 * 60_000,
+            retry: 1,
+            refetchOnWindowFocus: false,
+          },
+        },
+      }),
+  );
+  useEffect(() => {
+    void useAuth.persist.rehydrate();
+    void useCart.persist.rehydrate();
+  }, []);
+
+  return { client };
+}

@@ -190,3 +190,26 @@ payments. Hosting target: Vercel (web) + Render (API) + Supabase (DB).
 - Search is keyword-scored; the pgvector embedding column is ready for
   semantic search with an embeddings provider.
 - Seller payouts are manual; no automatic payout rail for Palestine.
+
+## Frontend component structure
+
+Every component and screen lives in its own folder
+(`apps/web/src/components/<Name>/`, screens in `apps/web/src/screens/<Name>/`):
+
+- `index.tsx` — JSX render only (no fetch/adapter/formatting logic, no
+  inline Tailwind class strings).
+- `use<Name>.ts` — all state, effects, handlers, adapter/query/navigation
+  calls and derived values. Omitted only for zero-logic presentational
+  components (e.g. Mascot, EmptyState). Server screens keep the same file
+  but export an async `get<Name>Data` loader instead of a client hook, so
+  server/client boundaries are unchanged.
+- `<Name>.styles.ts` — all Tailwind class strings, semantically named.
+  Omitted only where a component renders no class names.
+- `<Name>.constants.ts` / `<Name>.types.ts` — only where real constants or
+  non-trivial types exist.
+
+Route files under `apps/web/src/app/` are thin: they keep Next.js route
+exports (`metadata`, `dynamic`, `generateMetadata` delegating to the screen
+hook file) and render the matching screen component. Shared form primitive
+styles (`inputCls`/`labelCls`) live in
+`components/FormControls/FormControls.styles.ts` (styles-only folder).

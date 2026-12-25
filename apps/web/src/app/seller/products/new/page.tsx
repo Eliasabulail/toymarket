@@ -1,14 +1,7 @@
 "use client";
 
-import { ProductForm } from "@/components/ProductForm";
-import { useLocale } from "@/lib/locale";
+import { NewProductScreen } from "@/screens/NewProductScreen";
 
-export default function NewProductPage() {
-  const { t } = useLocale();
-  return (
-    <div>
-      <h2 className="mb-4 text-lg font-semibold">{t.seller.newProduct}</h2>
-      <ProductForm />
-    </div>
-  );
+export default function Page() {
+  return <NewProductScreen />;
 }
