@@ -34,6 +34,18 @@ export class CartService {
     const parsed = AddToCartSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
     const product = this.catalog.product(parsed.data.productId);
+    const cart = this.getCart(sessionId);
+    // Merge repeat adds of the same product + personalization instead of
+    // stacking duplicate lines (matches the web cart after this audit).
+    const existing = cart.find(
+      (i) =>
+        i.productId === product.id &&
+        JSON.stringify(i.personalization) === JSON.stringify(parsed.data.personalization),
+    );
+    if (existing) {
+      existing.quantity = Math.min(99, existing.quantity + parsed.data.quantity);
+      return existing;
+    }
     const item: CartItem = {
       id: randomUUID(),
       productId: product.id,
@@ -51,7 +63,6 @@ export class CartService {
       isDigital: product.isDigital,
       personalization: parsed.data.personalization,
     };
-    const cart = this.getCart(sessionId);
     cart.push(item);
     this.carts.set(sessionId, cart);
     return item;

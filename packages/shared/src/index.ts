@@ -158,6 +158,12 @@ export type Product = z.infer<typeof ProductSchema>;
 
 const slugRe = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+const httpUrl = z
+  .string()
+  .url()
+  .refine((u) => u.startsWith("http://") || u.startsWith("https://"), "Must be an http(s) URL");
+const boundedRecord = z.record(z.string().max(64), z.string().max(500));
+
 export const ProductInputSchema = z.object({
   title: z.string().min(3).max(180),
   titleAr: z.string().max(180).optional(),
@@ -171,15 +177,20 @@ export const ProductInputSchema = z.object({
   priceCents: z.number().int().positive().max(10000000),
   compareAtCents: z.number().int().positive().nullable().default(null),
   stock: z.number().int().nonnegative().max(1000000).default(100),
-  gradient: z.string().max(80).default("from-pink-300 to-rose-400"),
+  // Gradient is interpolated into a className on the web; only allow the
+  // two-stop Tailwind shape the UI actually uses, nothing arbitrary.
+  gradient: z
+    .string()
+    .regex(/^from-[a-z]+-\d{2,3} to-[a-z]+-\d{2,3}$/)
+    .default("from-pink-300 to-rose-400"),
   emoji: z.string().max(8).default("🧸"),
-  imageUrl: z.string().url().nullable().default(null),
-  images: z.array(z.string().url()).max(12).default([]),
+  imageUrl: httpUrl.nullable().default(null),
+  images: z.array(httpUrl).max(12).default([]),
   deliveryDays: z.number().int().nonnegative().max(90).default(7),
   isDigital: z.boolean().default(false),
   freeShipping: z.boolean().default(false),
   shippingCents: z.number().int().nonnegative().max(100000).default(0),
-  attributes: z.record(z.string(), z.string()).default({}),
+  attributes: boundedRecord.default({}),
   personalizationFields: z.array(PersonalizationFieldSchema).max(8).default([]),
   tags: z.array(z.string().max(40)).max(24).default([]),
 });
@@ -271,7 +282,7 @@ export type CartItem = z.infer<typeof CartItemSchema>;
 export const AddToCartSchema = z.object({
   productId: z.string(),
   quantity: z.number().int().positive().max(99).default(1),
-  personalization: z.record(z.string(), z.string()).default({}),
+  personalization: boundedRecord.default({}),
 });
 export type AddToCartInput = z.infer<typeof AddToCartSchema>;
 
@@ -383,10 +394,11 @@ export const CreateOrderSchema = z.object({
       z.object({
         productId: z.string(),
         quantity: z.number().int().positive().max(99),
-        personalization: z.record(z.string(), z.string()).default({}),
+        personalization: boundedRecord.default({}),
       }),
     )
-    .min(1),
+    .min(1)
+    .max(50),
 });
 export type CreateOrderInput = z.infer<typeof CreateOrderSchema>;
 
@@ -447,8 +459,10 @@ export const ChatRequestSchema = z.object({
   shopSlug: z.string().optional(),
   conversationId: z.string().optional(),
   message: z.string().min(1).max(2000),
+  // History roles are user/assistant only: a client-supplied "system"
+  // message would let anyone override the Gift Finder system prompt.
   history: z
-    .array(z.object({ role: ChatRoleSchema, content: z.string() }))
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(4000) }))
     .max(30)
     .default([]),
 });

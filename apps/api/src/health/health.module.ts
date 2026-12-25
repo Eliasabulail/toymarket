@@ -12,7 +12,9 @@ export class HealthController {
       status: "ok",
       marketplace: "ToyMarket toys marketplace (buyers + sellers + commission, EN/AR)",
       catalog: "160 toy products, 8 categories, 4 shops (demo seed)",
-      database: isDemoMode() ? "demo (in-memory seed)" : "connected (DATABASE_URL set)",
+      database: isDemoMode()
+        ? "demo (in-memory seed)"
+        : "DATABASE_URL set (schema/seed only; runtime still in-memory in this phase)",
       ai: env.OPENROUTER_API_KEY ? "openrouter" : "demo (mock Gift Finder, no key)",
       payments: {
         paddle: env.PADDLE_API_KEY ? "configured (digital only)" : "not configured (digital only)",

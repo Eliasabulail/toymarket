@@ -49,10 +49,13 @@ export class AccountController {
   }
   @Delete("wishlist/:productId")
   removeWishlist(@CurrentUser() user: AuthUser, @Param("productId") productId: string) {
+    // addWishlist resolves slug -> id before storing, so resolve here too;
+    // removing by slug was a silent no-op that still reported success.
+    const resolvedId = this.data.productBySlugOrId(productId)?.id ?? productId;
     this.data.wishlist = this.data.wishlist.filter(
-      (w) => !(w.userId === user.id && w.productId === productId),
+      (w) => !(w.userId === user.id && w.productId === resolvedId),
     );
-    return { removed: true, productId };
+    return { removed: true, productId: resolvedId };
   }
 
   /* reviews */
@@ -67,9 +70,17 @@ export class AccountController {
     const parsed = ReviewInputSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
     const product = this.catalog.product(parsed.data.productId);
+    // Verified means actually received: a pending/cancelled order that
+    // merely contains the product must not earn the verified badge.
     const verified = this.data
       .ordersForBuyer(user.id)
-      .some((o) => o.subOrders.some((s) => s.items.some((i) => i.productId === product.id)));
+      .some((o) =>
+        o.subOrders.some(
+          (s) =>
+            ["delivered", "completed", "delivered_paid"].includes(s.status) &&
+            s.items.some((i) => i.productId === product.id),
+        ),
+      );
     const review: Review = {
       id: `rev-${randomUUID().slice(0, 8)}`,
       productId: product.id,
@@ -82,14 +93,12 @@ export class AccountController {
       createdAt: new Date().toISOString(),
     };
     this.data.reviews.push(review);
-    // keep product + shop aggregates honest
-    const all = this.data.reviews.filter((r) => r.productId === product.id);
+    // keep product aggregates honest (running average over reviewsCount)
     product.reviewsCount += 1;
     product.rating =
       Math.round(
         ((product.rating * (product.reviewsCount - 1) + review.rating) / product.reviewsCount) * 10,
       ) / 10;
-    void all;
     return review;
   }
 
@@ -107,6 +116,8 @@ export class AccountController {
     const found = this.data.subOrderById(parsed.data.subOrderId);
     if (!found) throw new BadRequestException("Sub-order not found.");
     if (found.order.buyerId !== user.id) throw new ForbiddenException("This order belongs to another buyer.");
+    if (this.data.disputes.some((d) => d.subOrderId === found.sub.id && d.status === "open"))
+      throw new BadRequestException("An open dispute already exists for this order.");
     const dispute: Dispute = {
       id: `dispute-${randomUUID().slice(0, 8)}`,
       orderId: found.order.id,

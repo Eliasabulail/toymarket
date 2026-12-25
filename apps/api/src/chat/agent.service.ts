@@ -226,7 +226,14 @@ export class AgentService {
         shopSlug: product.shopSlug,
         shopName: product.shopName,
         isDigital: product.isDigital,
-        personalization: (args.personalization as Record<string, string>) ?? {},
+        // Model-supplied personalization is untrusted: keep string values only.
+        personalization: Object.fromEntries(
+          Object.entries(
+            args.personalization && typeof args.personalization === "object"
+              ? (args.personalization as Record<string, unknown>)
+              : {},
+          ).filter(([, v]) => typeof v === "string"),
+        ) as Record<string, string>,
       };
       return {
         resultForModel: JSON.stringify({
@@ -301,7 +308,18 @@ export class AgentService {
         } catch {
           /* keep {} */
         }
-        const outcome = await this.runTool(call.function.name, args, req.shopSlug);
+        // A bad tool call (e.g. unknown product id from the model) must
+        // come back as a tool error the model can recover from, not kill
+        // the whole stream.
+        let outcome: ToolOutcome;
+        try {
+          outcome = await this.runTool(call.function.name, args, req.shopSlug);
+        } catch (err) {
+          outcome = {
+            resultForModel: JSON.stringify({ error: err instanceof Error ? err.message : "Tool failed" }),
+            events: [],
+          };
+        }
         for (const event of outcome.events) yield event;
         messages.push({ role: "tool", tool_call_id: call.id, content: outcome.resultForModel });
       }
@@ -364,14 +382,18 @@ export class AgentService {
           null,
         );
         const text = typeof reply.content === "string" ? reply.content : "";
-        const json = JSON.parse(
-          text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1),
-        ) as ListingAssistResult;
-        if (json.title && json.description)
+        const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as {
+          title?: unknown;
+          description?: unknown;
+          tags?: unknown;
+        };
+        if (typeof json.title === "string" && json.title && typeof json.description === "string" && json.description)
           return {
-            title: json.title,
-            description: json.description,
-            tags: json.tags ?? [],
+            title: json.title.slice(0, 180),
+            description: json.description.slice(0, 3000),
+            tags: Array.isArray(json.tags)
+              ? json.tags.filter((t): t is string => typeof t === "string").slice(0, 24)
+              : [],
             mode: "openrouter",
           };
       } catch (err) {
@@ -393,7 +415,7 @@ export class AgentService {
 
   /** AI dispute summary for admins (template in demo mode). */
   disputeSummary(reason: string, description: string, shopName: string): string {
-    return `Buyer dispute vs ${shopName}: "${reason}". Details: ${description.slice(0, 240)} Suggested: review sub-order status and seller response; refund or replacement if item faulty. (Demo summary — set OPENROUTER_API_KEY for AI summaries.)`;
+    return `Buyer dispute vs ${shopName}: "${reason}". Details: ${description.slice(0, 240)} Suggested: review sub-order status and seller response; refund or replacement if item faulty. (Template summary.)`;
   }
 
   /* ---------------- Demo mode (no API key) ---------------- */

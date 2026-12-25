@@ -22,16 +22,16 @@ export function buildProductQueryString(params: ProductQuery = {}): string {
 
 export const catalogAdapter = {
   categories: () => httpGetCached<Category[]>("/categories"),
-  category: (slug: string) => httpGetCached<Category>(`/categories/${slug}`),
+  category: (slug: string) => httpGetCached<Category>(`/categories/${encodeURIComponent(slug)}`),
   shops: () => httpGetCached<Shop[]>("/shops"),
-  shop: (slug: string) => httpGetCached<ShopDetail>(`/shops/${slug}`),
+  shop: (slug: string) => httpGetCached<ShopDetail>(`/shops/${encodeURIComponent(slug)}`),
   products: (params: ProductQuery = {}) =>
     httpGetCached<Product[]>(`/products${buildProductQueryString(params)}`),
   product: (slug: string) => httpGetCached<ProductDetail>(`/products/${encodeURIComponent(slug)}`),
   deals: (limit = 12, age?: string) =>
-    httpGetCached<Product[]>(`/deals?limit=${limit}${age ? `&age=${age}` : ""}`),
+    httpGetCached<Product[]>(`/deals?limit=${limit}${age ? `&age=${encodeURIComponent(age)}` : ""}`),
   recommendations: (category?: string, limit = 12, age?: string) =>
     httpGetCached<Product[]>(
-      `/recommendations?limit=${limit}${category ? `&category=${category}` : ""}${age ? `&age=${age}` : ""}`,
+      `/recommendations?limit=${limit}${category ? `&category=${encodeURIComponent(category)}` : ""}${age ? `&age=${encodeURIComponent(age)}` : ""}`,
     ),
 };

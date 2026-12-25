@@ -13,12 +13,16 @@ export function parseChatStreamChunk(
   buffer: string,
   chunk: string,
 ): { events: ChatStreamEvent[]; rest: string } {
-  const parts = (buffer + chunk).split("\n\n");
+  const parts = (buffer + chunk).split(/\r?\n\r?\n/);
   const rest = parts.pop() ?? "";
   const events: ChatStreamEvent[] = [];
   for (const part of parts) {
     if (!part.startsWith("data: ")) continue;
-    events.push(JSON.parse(part.slice(6)) as ChatStreamEvent);
+    try {
+      events.push(JSON.parse(part.slice(6)) as ChatStreamEvent);
+    } catch {
+      // Skip a malformed event instead of killing the whole stream.
+    }
   }
   return { events, rest };
 }
@@ -37,5 +41,8 @@ export const giftFinderAdapter = {
       buffer = parsed.rest;
       for (const event of parsed.events) onEvent(event);
     }
+    // Flush any tail the server sent without a trailing blank line.
+    const tail = parseChatStreamChunk(buffer, "\n\n");
+    for (const event of tail.events) onEvent(event);
   },
 };

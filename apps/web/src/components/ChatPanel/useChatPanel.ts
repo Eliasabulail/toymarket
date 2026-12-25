@@ -35,7 +35,9 @@ export function useChatPanel({ shopSlug }: { shopSlug?: string }) {
     if (!message || busy) return;
     setInput("");
     setBusy(true);
-    const history = messages.map((m) => ({ role: m.role, content: m.content }));
+    // API accepts at most 30 history messages; sending the whole thread
+    // made long chats fail permanently once they passed that.
+    const history = messages.slice(-30).map((m) => ({ role: m.role, content: m.content }));
     setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
     try {
       await giftFinderAdapter.streamChat({ message, history, shopSlug, locale }, (event) => {

@@ -44,7 +44,9 @@ export class CatalogService {
   }
   shop(slug: string): Shop & { productsCount: number } {
     const shop = this.data.shopBySlug(slug);
-    if (!shop || shop.status === "suspended") throw new NotFoundException(`Shop not found: ${slug}`);
+    // Only active shops are public: pending shops are still awaiting
+    // platform approval (their products are already hidden everywhere).
+    if (!shop || shop.status !== "active") throw new NotFoundException(`Shop not found: ${slug}`);
     return {
       ...shop,
       productsCount: this.data.productsForShop(shop.id).filter((p) => p.status === "active").length,

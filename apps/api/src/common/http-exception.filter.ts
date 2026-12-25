@@ -14,6 +14,14 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
     const req = ctx.getRequest<Request>();
+    // SSE responses flush headers before streaming; a late failure there
+    // cannot be turned into a JSON error body.
+    if (res.headersSent) {
+      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      res.end();
+      return;
+    }
+    const path = req.url.split("?")[0];
 
     const status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
@@ -38,7 +46,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
             message,
             error,
             details: record,
-            path: req.url,
+            path,
             timestamp: new Date().toISOString(),
           });
           return;
@@ -54,7 +62,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       statusCode: status,
       message,
       error,
-      path: req.url,
+      path,
       timestamp: new Date().toISOString(),
     });
   }

@@ -33,7 +33,7 @@ async function bootstrap(): Promise<void> {
   logger.log(`CORS origin locked to: ${env.WEB_ORIGIN}`);
   logger.log(
     features.database
-      ? "Database: Supabase PostgreSQL (DATABASE_URL set)"
+      ? "Database: DATABASE_URL set, but runtime storage is still the in-memory seed in this phase (schema/seed only — data resets on restart)"
       : "Database: DEMO MODE — in-memory toys seed, 160 products / 8 categories / 4 shops (set DATABASE_URL for Supabase)",
   );
   logger.log(

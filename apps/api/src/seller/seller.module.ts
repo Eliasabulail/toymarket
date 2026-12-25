@@ -140,6 +140,8 @@ export class SellerService {
     if (!this.data.categories.some((c) => c.slug === parsed.data.categorySlug)) {
       throw new BadRequestException(`Unknown category: ${parsed.data.categorySlug}`);
     }
+    if (parsed.data.ageMin > parsed.data.ageMax)
+      throw new BadRequestException("ageMin must not be greater than ageMax.");
     const baseSlug =
       parsed.data.slug ??
       parsed.data.title
@@ -194,6 +196,12 @@ export class SellerService {
     const parsed = ProductInputSchema.partial().safeParse(input);
     if (!parsed.success) throw new BadRequestException(parsed.error.flatten());
     const { slug: _slug, ...rest } = parsed.data;
+    if (rest.categorySlug && !this.data.categories.some((c) => c.slug === rest.categorySlug)) {
+      throw new BadRequestException(`Unknown category: ${rest.categorySlug}`);
+    }
+    const ageMin = rest.ageMin ?? product.ageMin ?? 0;
+    const ageMax = rest.ageMax ?? product.ageMax ?? 12;
+    if (ageMin > ageMax) throw new BadRequestException("ageMin must not be greater than ageMax.");
     Object.assign(product, rest);
     if (product.isDigital) {
       product.deliveryDays = 0;
@@ -261,9 +269,10 @@ export class SellerService {
     const payouts = this.data.payouts
       .filter((p) => p.shopId === shop.id)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const paidOut = payouts
-      .filter((p) => p.status === "paid" || p.status === "manual")
-      .reduce((sum, p) => sum + p.amountCents, 0);
+    // Pending payout requests reserve the balance too: without this a
+    // seller could request the same balance repeatedly and be paid
+    // several times for one set of earnings.
+    const paidOut = payouts.reduce((sum, p) => sum + p.amountCents, 0);
     const totalEarnings = [...released, ...pending].reduce((sum, s) => sum + s.sellerEarningsCents, 0);
     return {
       shop,

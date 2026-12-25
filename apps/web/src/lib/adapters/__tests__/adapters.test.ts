@@ -86,3 +86,17 @@ describe("view-model formatting", () => {
     expect(formatDate(iso)).toBe(new Date(iso).toLocaleDateString());
   });
 });
+
+describe("gift finder stream parsing (audit regressions)", () => {
+  it("handles CRLF separators and skips malformed events", () => {
+    const { events, rest } = parseChatStreamChunk(
+      "",
+      'data: {"type":"token","text":"Hi"}\r\n\r\ndata: not-json\n\ndata: {"type":"done","conversationId":"c1","mode":"demo"}\n\n',
+    );
+    expect(events).toEqual([
+      { type: "token", text: "Hi" },
+      { type: "done", conversationId: "c1", mode: "demo" },
+    ]);
+    expect(rest).toBe("");
+  });
+});

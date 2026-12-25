@@ -101,8 +101,16 @@ export class OrdersService {
     const { email, couponCode, paymentMethod, codDetails, items } = parsed.data;
 
     const lines = items.map((line) => ({ line, product: this.catalog.product(line.productId) }));
+    // Aggregate per product first: duplicate lines for one product must
+    // not each pass the stock check while their sum oversells it.
+    const wanted = new Map<string, { product: Product; quantity: number }>();
     for (const { line, product } of lines) {
-      if (product.stock < line.quantity) {
+      const entry = wanted.get(product.id) ?? { product, quantity: 0 };
+      entry.quantity += line.quantity;
+      wanted.set(product.id, entry);
+    }
+    for (const { product, quantity } of wanted.values()) {
+      if (product.stock < quantity) {
         throw new BadRequestException(`Only ${product.stock} left of "${product.title}".`);
       }
     }
@@ -128,6 +136,8 @@ export class OrdersService {
       ? this.data.coupons.find((c) => c.active && c.code.toUpperCase() === couponCode.toUpperCase())
       : undefined;
     if (couponCode && !coupon) throw new BadRequestException(`Coupon not found: ${couponCode}`);
+    if (coupon?.expiresAt && new Date(coupon.expiresAt).getTime() <= Date.now())
+      throw new BadRequestException(`Coupon expired: ${coupon.code}`);
 
     const orderId = `order-${randomUUID().replaceAll("-", "").slice(0, 16)}`;
     const byShop = new Map<string, typeof lines>();
@@ -147,8 +157,10 @@ export class OrdersService {
       if (!first) continue;
       const shop = this.data.shopById(first.product.shopId)!;
       const subtotalCents = group.reduce((s, { line, product }) => s + product.priceCents * line.quantity, 0);
-      const shippingCents = group.reduce(
-        (s, { product }) => s + (product.isDigital || product.freeShipping ? 0 : product.shippingCents),
+      // Shipping is per distinct product in the sub-order, not per line:
+      // duplicate lines of one toy must not charge its shipping twice.
+      const shippingCents = [...new Map(group.map(({ product }) => [product.id, product])).values()].reduce(
+        (s, product) => s + (product.isDigital || product.freeShipping ? 0 : product.shippingCents),
         0,
       );
       const couponApplies = coupon && (coupon.shopId === null || coupon.shopId === shop.id);
@@ -224,17 +236,19 @@ export class OrdersService {
 
   private recomputeOrderStatus(order: Order) {
     const statuses = order.subOrders.map((s) => s.status);
-    const all = (s: SubOrderStatus) => statuses.every((x) => x === s);
-    if (all("cancelled")) order.status = "cancelled";
-    else if (statuses.every((s) => ["delivered", "completed", "delivered_paid"].includes(s))) {
+    // Cancelled/refused sub-orders must not mask the live ones: an order
+    // with one cancelled and one delivered sub-order is delivered, not
+    // cancelled (previously it fell through to the first sub's status).
+    const live = statuses.filter((s) => s !== "cancelled" && s !== "refused");
+    if (!live.length) {
+      order.status = statuses.includes("cancelled") ? "cancelled" : (statuses[0] ?? order.status);
+    } else if (live.every((s) => ["delivered", "completed", "delivered_paid"].includes(s))) {
       order.status =
-        statuses.includes("delivered_paid") && !statuses.includes("delivered")
-          ? "delivered_paid"
-          : "delivered";
-    } else if (statuses.includes("shipped")) order.status = "shipped";
-    else if (statuses.includes("confirmed")) order.status = "confirmed";
-    else if (statuses.includes("paid")) order.status = "paid";
-    else order.status = statuses[0] ?? order.status;
+        live.includes("delivered_paid") && !live.includes("delivered") ? "delivered_paid" : "delivered";
+    } else if (live.includes("shipped")) order.status = "shipped";
+    else if (live.includes("confirmed")) order.status = "confirmed";
+    else if (live.includes("paid")) order.status = "paid";
+    else order.status = live[0] ?? order.status;
   }
 
   /** Allowed status transitions per payment method. */
@@ -273,12 +287,15 @@ export class OrdersService {
   }
 
   private restock(sub: SubOrder) {
+    const shop = this.data.shopById(sub.shopId);
     for (const item of sub.items) {
       const p = this.data.productBySlugOrId(item.productId);
       if (p) {
         p.stock += item.quantity;
         p.soldCount = Math.max(0, p.soldCount - item.quantity);
       }
+      // createOrder incremented shop.salesCount; undo it symmetrically.
+      if (shop) shop.salesCount = Math.max(0, shop.salesCount - item.quantity);
     }
   }
 
@@ -410,11 +427,19 @@ export class OrdersService {
 
   cancelOrder(id: string, user: AuthUser): Order {
     const order = this.getOrder(id, user);
+    let cancelled = 0;
     for (const sub of order.subOrders) {
       if (["pending_confirmation", "pending_payment"].includes(sub.status)) {
         this.transition(sub.id, "cancelled");
+        cancelled += 1;
       }
     }
+    // Never report success for a no-op cancel (e.g. already confirmed):
+    // the buyer must learn the order is still live.
+    if (!cancelled)
+      throw new BadRequestException(
+        "This order can no longer be cancelled online. Contact the seller or open a dispute.",
+      );
     this.recomputeOrderStatus(order);
     return order;
   }

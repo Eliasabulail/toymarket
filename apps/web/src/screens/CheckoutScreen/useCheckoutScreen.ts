@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type Order, type PaymentMethod } from "@toymarket/shared";
 import { formatMoney } from "@/lib/models/format";
 import { ordersAdapter } from "@/lib/adapters/orders.adapter";
@@ -30,6 +30,17 @@ export function useCheckoutScreen() {
   const token = useAuth((s) => s.token);
   const user = useAuth((s) => s.user);
   const [email, setEmail] = useState(user?.email ?? "");
+  // Auth rehydrates from storage after first render (skipHydration), so
+  // the initializer above usually sees no user; prefill once it arrives,
+  // without overwriting anything the buyer typed meanwhile.
+  const emailTouched = useRef(false);
+  useEffect(() => {
+    if (user?.email && !emailTouched.current) setEmail(user.email);
+  }, [user?.email]);
+  const updateEmail = (value: string) => {
+    emailTouched.current = true;
+    setEmail(value);
+  };
   const [couponCode, setCouponCode] = useState("");
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [cod, setCod] = useState({ name: "", phone: "", address: "", city: "" });
@@ -40,8 +51,11 @@ export function useCheckoutScreen() {
     queryFn: () => ordersAdapter.paymentMethods(),
   });
   const validMethods = useMemo<PaymentMethod[]>(() => {
-    const digital = hasDigital();
-    const physical = hasPhysical();
+    // Derive from items directly: hasDigital/hasPhysical are stable
+    // zustand actions reading get(), so depending on them would never
+    // recompute when the cart changes.
+    const digital = items.some((i) => i.isDigital);
+    const physical = items.some((i) => !i.isDigital);
     const list: PaymentMethod[] = [];
     if (digital && !physical) list.push("paddle");
     list.push("stripe");
@@ -116,7 +130,7 @@ export function useCheckoutScreen() {
     token,
     user,
     email,
-    setEmail,
+    setEmail: updateEmail,
     couponCode,
     setCouponCode,
     method,
